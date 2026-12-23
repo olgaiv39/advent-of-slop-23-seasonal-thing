@@ -6,7 +6,7 @@ const production = 'https://olgaiv39.github.io/advent-of-slop-23-seasonal-thing/
 const candidate = process.env.PLAY_URL || 'http://127.0.0.1:4173/advent-of-slop-23-seasonal-thing/';
 const titles = { en:'THE RIVER KEEPS NO NAMES', pl:'RZEKA NIE PAMIĘTA IMION', ru:'РЕКА НЕ ХРАНИТ ИМЁН' };
 const capture = process.env.CAPTURE === '1';
-const sizes = [['desktop', 1440, 900], ['mobile', 390, 844], ['small-mobile', 375, 667], ['compact-desktop', 1280, 800]];
+const sizes = [['desktop', 1440, 900], ['compact-desktop', 1280, 800], ['tablet', 768, 1024], ['wide-mobile', 760, 900], ['mobile', 390, 844], ['small-mobile', 375, 667]];
 
 async function metrics(page) {
   return page.locator('.opening h1').evaluate(title => {

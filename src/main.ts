@@ -54,11 +54,12 @@ const header=(home=false,quiet=false)=>`<header class="topbar ${home?'topbar-hom
 const footer=()=>`<footer class="footer"><span>${w('fiction')}</span><a href="#methods">${w('privacy')}</a><a href="#home">${w('exit')} ↗</a></footer>`;
 
 function home(){
- const title=archive.lang==='en'?'THE RIVER<br>KEEPS NO NAMES':esc(w('title')).toLocaleUpperCase(archive.lang);
+ const words=w('title').toLocaleUpperCase(archive.lang).split(' ');
+ const title=[words.slice(0,2).join(' '),words.slice(2).join(' ')];
  const prev=cases.find(f=>f.id===archive.last);
  return `<div class="opening"><div class="opening-film"></div><canvas id="snow" aria-hidden="true"></canvas>${header(true)}
    <div class="opening-content"><p class="eyebrow hero-label"><span></span>${w('fiction')}</p>
-   <h1>${title}</h1><p class="subtitle">${w('subtitle')}</p>
+   <h1>${title.map(line=>`<span>${esc(line)}</span>`).join(' ')}</h1><p class="subtitle">${w('subtitle')}</p>
    <p class="opening-line">“${w('opening')}”</p>
    <div class="opening-actions"><a class="primary" href="#archive">${w('open')} <span>↗</span></a>
    ${prev?`<a class="text-link" href="${route(prev.id)}">${w('resume')}</a>`:''}</div></div>

@@ -51,8 +51,8 @@ img{display:block;max-width:100%}
 .opening-content{align-self:center;max-width:1000px;padding:70px 3.9vw 66px;margin-left:4.7vw}
 .hero-label{color:#b9c9cd;display:flex;align-items:center;gap:11px;font-size:.73rem;letter-spacing:.17em}
 .hero-label span{width:26px;height:1px;background:#ccac77}
-.opening h1{font-size:clamp(3.55rem,8.4vw,9rem);line-height:.90;letter-spacing:-.077em;margin:19px 0 22px;color:#f5eddf;max-width:12ch;text-shadow:0 2px 21px #0e162398}
-.opening:lang(en) h1{max-width:none;white-space:nowrap;font-size:clamp(3.55rem,8.0vw,8.45rem)}
+.opening h1{font-size:clamp(2.8rem,5.55vw,5.95rem);line-height:1.08;letter-spacing:-.035em;margin:24px 0 27px;color:#f5eddf;text-shadow:0 2px 21px #0e162398}
+.opening h1 span{display:block;text-wrap:balance}
 .subtitle{font-size:clamp(.97rem,1.58vw,1.42rem);color:#e3e1d8;letter-spacing:.015em}
 .opening-line{margin-top:19px;color:#b8c5cb;font:italic clamp(1.05rem,1.7vw,1.48rem) var(--serif)}
 .opening-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:30px}
@@ -272,8 +272,7 @@ dialog .toolbar{margin-top:18px}
  .opening{background-position:60% center}
  .opening-content{margin-left:0;padding:66px 6vw}
  .opening-film{background:linear-gradient(90deg,#080e17db,#0d17217d 79%),linear-gradient(0deg,#0c1722a1,transparent 41%)}
- .opening:lang(en) h1{font-size:clamp(3.06rem,11vw,5.2rem);line-height:.92;white-space:normal}
- .opening h1{font-size:clamp(3.06rem,11vw,5.2rem)}
+ .opening h1{font-size:clamp(1.85rem,9.3vw,2.8rem);margin-block:20px 24px}
  .opening-caption{height:51px;font-size:.6rem;letter-spacing:.09em}
  .opening-actions{margin-top:25px}
  .page{width:94%;padding-top:23px}
@@ -309,5 +308,5 @@ dialog .toolbar{margin-top:18px}
  .connection-form{grid-template-columns:1fr 1fr}
  .comparison{grid-template-columns:1fr}
 }
-@media(max-width:400px){.top-actions{gap:5px}.top-actions>a{font-size:.63rem}.case-row .tag{font-size:.52rem}.case-row h2{font-size:1.24rem}.case-row{gap:7px}.opening:lang(en) h1{font-size:clamp(2.75rem,11vw,4.2rem)}}
+@media(max-width:400px){.top-actions{gap:5px}.top-actions>a{font-size:.63rem}.case-row .tag{font-size:.52rem}.case-row h2{font-size:1.24rem}.case-row{gap:7px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}

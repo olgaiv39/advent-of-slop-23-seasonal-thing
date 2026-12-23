@@ -1,0 +1,49 @@
+name: Verify the archive on GitHub Pages
+on:
+  push:
+    branches: [day23-refinement-live]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PLAY_URL: https://olgaiv39.github.io/advent-of-slop-23-seasonal-thing/
+      VITE_SITE_URL: https://olgaiv39.github.io/advent-of-slop-23-seasonal-thing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+      - name: Confirm Pages serves the exact release files
+        run: |
+          cd dist
+          for i in {1..36}; do
+            if curl -fsS -H 'Cache-Control: no-cache' "$PLAY_URL?release=$GITHUB_SHA" -o "$RUNNER_TEMP/river-live-html" && cmp -s index.html "$RUNNER_TEMP/river-live-html"; then
+              break
+            fi
+            sleep 4
+          done
+          cmp index.html "$RUNNER_TEMP/river-live-html"
+          for path in assets/* art/* preview.png favicon.png; do
+            curl -fsS -H 'Cache-Control: no-cache' "$PLAY_URL$path?release=$GITHUB_SHA" -o "$RUNNER_TEMP/river-live-asset"
+            cmp "$path" "$RUNNER_TEMP/river-live-asset"
+          done
+          echo "GitHub Pages is serving byte-identical HTML, bundles, environment artwork, favicon and social preview."
+      - name: Exercise the live site in Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/river-qa" playwright --no-audit --no-fund
+          export NODE_PATH="$RUNNER_TEMP/river-qa/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          if [ -z "$CHROME_BIN" ]; then
+            "$RUNNER_TEMP/river-qa/node_modules/.bin/playwright" install --with-deps chromium
+          fi
+          node tests/browser.cjs

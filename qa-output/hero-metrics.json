@@ -1,0 +1,738 @@
+{
+  "before": {
+    "desktop-en": {
+      "title": "THE RIVERKEEPS NO NAMES",
+      "size": 115.2,
+      "height": 103.68,
+      "tracking": -8.8704,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          123.828125,
+          642.265625
+        ],
+        [
+          123.828125,
+          978.859375
+        ]
+      ],
+      "available": 1440,
+      "scroll": 1440
+    },
+    "desktop-pl": {
+      "title": "RZEKA NIE PAMIĘTA IMION",
+      "size": 120.96,
+      "height": 108.864,
+      "tracking": -9.31392,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          123.828125,
+          668.21875
+        ],
+        [
+          123.828125,
+          568.734375
+        ],
+        [
+          123.828125,
+          440.0625
+        ]
+      ],
+      "available": 1440,
+      "scroll": 1440
+    },
+    "desktop-ru": {
+      "title": "РЕКА НЕ ХРАНИТ ИМЁН",
+      "size": 120.96,
+      "height": 108.864,
+      "tracking": -9.31392,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          123.828125,
+          559.28125
+        ],
+        [
+          123.828125,
+          543.015625
+        ],
+        [
+          123.828125,
+          442.703125
+        ]
+      ],
+      "available": 1440,
+      "scroll": 1440
+    },
+    "compact-desktop-en": {
+      "title": "THE RIVERKEEPS NO NAMES",
+      "size": 102.4,
+      "height": 92.16,
+      "tracking": -7.8848,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          110.0625,
+          570.90625
+        ],
+        [
+          110.0625,
+          870.109375
+        ]
+      ],
+      "available": 1280,
+      "scroll": 1280
+    },
+    "compact-desktop-pl": {
+      "title": "RZEKA NIE PAMIĘTA IMION",
+      "size": 107.52,
+      "height": 96.768,
+      "tracking": -8.27904,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          110.0625,
+          593.984375
+        ],
+        [
+          110.0625,
+          505.546875
+        ],
+        [
+          110.0625,
+          391.171875
+        ]
+      ],
+      "available": 1280,
+      "scroll": 1280
+    },
+    "compact-desktop-ru": {
+      "title": "РЕКА НЕ ХРАНИТ ИМЁН",
+      "size": 107.52,
+      "height": 96.768,
+      "tracking": -8.27904,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          110.0625,
+          497.140625
+        ],
+        [
+          110.0625,
+          482.6875
+        ],
+        [
+          110.0625,
+          393.515625
+        ]
+      ],
+      "available": 1280,
+      "scroll": 1280
+    },
+    "tablet-en": {
+      "title": "THE RIVERKEEPS NO NAMES",
+      "size": 61.44,
+      "height": 55.296,
+      "tracking": -4.73088,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          66.03125,
+          342.5625
+        ],
+        [
+          66.03125,
+          522.078125
+        ]
+      ],
+      "available": 768,
+      "scroll": 768
+    },
+    "tablet-pl": {
+      "title": "RZEKA NIE PAMIĘTA IMION",
+      "size": 64.512,
+      "height": 58.0608,
+      "tracking": -4.96742,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          66.03125,
+          356.328125
+        ],
+        [
+          66.03125,
+          303.28125
+        ],
+        [
+          66.03125,
+          234.671875
+        ]
+      ],
+      "available": 768,
+      "scroll": 768
+    },
+    "tablet-ru": {
+      "title": "РЕКА НЕ ХРАНИТ ИМЁН",
+      "size": 64.512,
+      "height": 58.0608,
+      "tracking": -4.96742,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          66.03125,
+          298.25
+        ],
+        [
+          66.03125,
+          289.578125
+        ],
+        [
+          66.03125,
+          236.078125
+        ]
+      ],
+      "available": 768,
+      "scroll": 768
+    },
+    "wide-mobile-en": {
+      "title": "THE RIVERKEEPS NO NAMES",
+      "size": 83.2,
+      "height": 76.544,
+      "tracking": -6.4064,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          45.59375,
+          420
+        ],
+        [
+          45.59375,
+          663.09375
+        ]
+      ],
+      "available": 760,
+      "scroll": 760
+    },
+    "wide-mobile-pl": {
+      "title": "RZEKA NIE PAMIĘTA IMION",
+      "size": 83.2,
+      "height": 74.88,
+      "tracking": -6.4064,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          45.59375,
+          420
+        ],
+        [
+          45.59375,
+          351.578125
+        ],
+        [
+          45.59375,
+          263.09375
+        ]
+      ],
+      "available": 760,
+      "scroll": 760
+    },
+    "wide-mobile-ru": {
+      "title": "РЕКА НЕ ХРАНИТ ИМЁН",
+      "size": 83.2,
+      "height": 74.88,
+      "tracking": -6.4064,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          45.59375,
+          345.078125
+        ],
+        [
+          45.59375,
+          333.90625
+        ],
+        [
+          45.59375,
+          264.90625
+        ]
+      ],
+      "available": 760,
+      "scroll": 760
+    },
+    "mobile-en": {
+      "title": "THE RIVERKEEPS NO NAMES",
+      "size": 44,
+      "height": 40.48,
+      "tracking": -3.388,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          23.390625,
+          221.4375
+        ],
+        [
+          23.390625,
+          350.015625
+        ]
+      ],
+      "available": 390,
+      "scroll": 390
+    },
+    "mobile-pl": {
+      "title": "RZEKA NIE PAMIĘTA IMION",
+      "size": 48.96,
+      "height": 44.064,
+      "tracking": -3.76992,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          23.390625,
+          243.71875
+        ],
+        [
+          23.390625,
+          203.453125
+        ],
+        [
+          23.390625,
+          151.390625
+        ]
+      ],
+      "available": 390,
+      "scroll": 390
+    },
+    "mobile-ru": {
+      "title": "РЕКА НЕ ХРАНИТ ИМЁН",
+      "size": 48.96,
+      "height": 44.064,
+      "tracking": -3.76992,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          23.390625,
+          199.640625
+        ],
+        [
+          23.390625,
+          193.046875
+        ],
+        [
+          23.390625,
+          152.453125
+        ]
+      ],
+      "available": 390,
+      "scroll": 390
+    },
+    "small-mobile-en": {
+      "title": "THE RIVERKEEPS NO NAMES",
+      "size": 44,
+      "height": 40.48,
+      "tracking": -3.388,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          22.5,
+          220.546875
+        ],
+        [
+          22.5,
+          349.125
+        ]
+      ],
+      "available": 375,
+      "scroll": 375
+    },
+    "small-mobile-pl": {
+      "title": "RZEKA NIE PAMIĘTA IMION",
+      "size": 48.96,
+      "height": 44.064,
+      "tracking": -3.76992,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          22.5,
+          242.828125
+        ],
+        [
+          22.5,
+          202.5625
+        ],
+        [
+          22.5,
+          150.5
+        ]
+      ],
+      "available": 375,
+      "scroll": 375
+    },
+    "small-mobile-ru": {
+      "title": "РЕКА НЕ ХРАНИТ ИМЁН",
+      "size": 48.96,
+      "height": 44.064,
+      "tracking": -3.76992,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          22.5,
+          198.75
+        ],
+        [
+          22.5,
+          192.15625
+        ],
+        [
+          22.5,
+          151.5625
+        ]
+      ],
+      "available": 375,
+      "scroll": 375
+    }
+  },
+  "after": {
+    "desktop-en": {
+      "title": "THE RIVER KEEPS NO NAMES",
+      "size": 79.92,
+      "height": 86.3136,
+      "tracking": -2.7972,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          123.828125,
+          513.6875
+        ],
+        [
+          123.828125,
+          763.953125
+        ]
+      ],
+      "available": 1440,
+      "scroll": 1440
+    },
+    "desktop-pl": {
+      "title": "RZEKA NIE PAMIĘTA IMION",
+      "size": 79.92,
+      "height": 86.3136,
+      "tracking": -2.7972,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          123.828125,
+          513.6875
+        ],
+        [
+          123.828125,
+          684.109375
+        ]
+      ],
+      "available": 1440,
+      "scroll": 1440
+    },
+    "desktop-ru": {
+      "title": "РЕКА НЕ ХРАНИТ ИМЁН",
+      "size": 79.92,
+      "height": 86.3136,
+      "tracking": -2.7972,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          123.828125,
+          435
+        ],
+        [
+          123.828125,
+          662.15625
+        ]
+      ],
+      "available": 1440,
+      "scroll": 1440
+    },
+    "compact-desktop-en": {
+      "title": "THE RIVER KEEPS NO NAMES",
+      "size": 71.04,
+      "height": 76.7232,
+      "tracking": -2.4864,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          110.0625,
+          456.625
+        ],
+        [
+          110.0625,
+          679.09375
+        ]
+      ],
+      "available": 1280,
+      "scroll": 1280
+    },
+    "compact-desktop-pl": {
+      "title": "RZEKA NIE PAMIĘTA IMION",
+      "size": 71.04,
+      "height": 76.7232,
+      "tracking": -2.4864,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          110.0625,
+          456.625
+        ],
+        [
+          110.0625,
+          608.125
+        ]
+      ],
+      "available": 1280,
+      "scroll": 1280
+    },
+    "compact-desktop-ru": {
+      "title": "РЕКА НЕ ХРАНИТ ИМЁН",
+      "size": 71.04,
+      "height": 76.7232,
+      "tracking": -2.4864,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          110.0625,
+          386.671875
+        ],
+        [
+          110.0625,
+          588.609375
+        ]
+      ],
+      "available": 1280,
+      "scroll": 1280
+    },
+    "tablet-en": {
+      "title": "THE RIVER KEEPS NO NAMES",
+      "size": 44.8,
+      "height": 48.384,
+      "tracking": -1.568,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          66.03125,
+          284.59375
+        ],
+        [
+          66.03125,
+          424.90625
+        ]
+      ],
+      "available": 768,
+      "scroll": 768
+    },
+    "tablet-pl": {
+      "title": "RZEKA NIE PAMIĘTA IMION",
+      "size": 44.8,
+      "height": 48.384,
+      "tracking": -1.568,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          66.03125,
+          284.59375
+        ],
+        [
+          66.03125,
+          380.140625
+        ]
+      ],
+      "available": 768,
+      "scroll": 768
+    },
+    "tablet-ru": {
+      "title": "РЕКА НЕ ХРАНИТ ИМЁН",
+      "size": 44.8,
+      "height": 48.384,
+      "tracking": -1.568,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          66.03125,
+          240.484375
+        ],
+        [
+          66.03125,
+          367.84375
+        ]
+      ],
+      "available": 768,
+      "scroll": 768
+    },
+    "wide-mobile-en": {
+      "title": "THE RIVER KEEPS NO NAMES",
+      "size": 44.8,
+      "height": 48.384,
+      "tracking": -1.568,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          45.59375,
+          264.15625
+        ],
+        [
+          45.59375,
+          404.46875
+        ]
+      ],
+      "available": 760,
+      "scroll": 760
+    },
+    "wide-mobile-pl": {
+      "title": "RZEKA NIE PAMIĘTA IMION",
+      "size": 44.8,
+      "height": 48.384,
+      "tracking": -1.568,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          45.59375,
+          264.15625
+        ],
+        [
+          45.59375,
+          359.703125
+        ]
+      ],
+      "available": 760,
+      "scroll": 760
+    },
+    "wide-mobile-ru": {
+      "title": "РЕКА НЕ ХРАНИТ ИМЁН",
+      "size": 44.8,
+      "height": 48.384,
+      "tracking": -1.568,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          45.59375,
+          220.046875
+        ],
+        [
+          45.59375,
+          347.40625
+        ]
+      ],
+      "available": 760,
+      "scroll": 760
+    },
+    "mobile-en": {
+      "title": "THE RIVER KEEPS NO NAMES",
+      "size": 36.27,
+      "height": 39.1716,
+      "tracking": -1.26945,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          23.390625,
+          200.328125
+        ],
+        [
+          23.390625,
+          313.921875
+        ]
+      ],
+      "available": 390,
+      "scroll": 390
+    },
+    "mobile-pl": {
+      "title": "RZEKA NIE PAMIĘTA IMION",
+      "size": 36.27,
+      "height": 39.1716,
+      "tracking": -1.26945,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          23.390625,
+          200.328125
+        ],
+        [
+          23.390625,
+          277.6875
+        ]
+      ],
+      "available": 390,
+      "scroll": 390
+    },
+    "mobile-ru": {
+      "title": "РЕКА НЕ ХРАНИТ ИМЁН",
+      "size": 36.27,
+      "height": 39.1716,
+      "tracking": -1.26945,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          23.390625,
+          164.625
+        ],
+        [
+          23.390625,
+          267.71875
+        ]
+      ],
+      "available": 390,
+      "scroll": 390
+    },
+    "small-mobile-en": {
+      "title": "THE RIVER KEEPS NO NAMES",
+      "size": 34.875,
+      "height": 37.665,
+      "tracking": -1.22063,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          22.5,
+          192.578125
+        ],
+        [
+          22.5,
+          301.765625
+        ]
+      ],
+      "available": 375,
+      "scroll": 375
+    },
+    "small-mobile-pl": {
+      "title": "RZEKA NIE PAMIĘTA IMION",
+      "size": 34.875,
+      "height": 37.665,
+      "tracking": -1.22063,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          22.5,
+          192.578125
+        ],
+        [
+          22.5,
+          266.921875
+        ]
+      ],
+      "available": 375,
+      "scroll": 375
+    },
+    "small-mobile-ru": {
+      "title": "РЕКА НЕ ХРАНИТ ИМЁН",
+      "size": 34.875,
+      "height": 37.665,
+      "tracking": -1.22063,
+      "family": "Georgia, \"Times New Roman\", serif",
+      "lines": [
+        [
+          22.5,
+          158.25
+        ],
+        [
+          22.5,
+          257.34375
+        ]
+      ],
+      "available": 375,
+      "scroll": 375
+    }
+  }
+}

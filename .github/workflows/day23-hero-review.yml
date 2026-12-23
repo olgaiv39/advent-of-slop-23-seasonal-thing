@@ -1,0 +1,62 @@
+name: Review landing typography in Chromium
+on:
+  push:
+    branches: [day23-hero-review]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VITE_SITE_URL: https://olgaiv39.github.io/advent-of-slop-23-seasonal-thing
+      CAPTURE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+      - name: Compare live and refined landing typography
+        run: |
+          npm install --prefix "$RUNNER_TEMP/hero-qa" playwright --no-audit --no-fund
+          export NODE_PATH="$RUNNER_TEMP/hero-qa/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          if [ -z "$CHROME_BIN" ]; then
+            "$RUNNER_TEMP/hero-qa/node_modules/.bin/playwright" install --with-deps chromium
+          fi
+          mkdir -p "$RUNNER_TEMP/hero-www/advent-of-slop-23-seasonal-thing"
+          cp -a dist/. "$RUNNER_TEMP/hero-www/advent-of-slop-23-seasonal-thing/"
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory "$RUNNER_TEMP/hero-www" >/tmp/hero-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..15}; do
+            curl -fsS http://127.0.0.1:4173/advent-of-slop-23-seasonal-thing/ >/dev/null && break
+            sleep 1
+          done
+          node .github/hero-capture.cjs
+      - name: Save Chromium renders for review
+        if: always()
+        run: |
+          test -d qa-output || exit 0
+          if test -f qa-output/preview.png; then
+            sudo apt-get -qq update
+            sudo apt-get -qq install pngquant
+            pngquant --force --speed 2 --quality 82-100 --output qa-output/preview-optimized.png qa-output/preview.png || cp qa-output/preview.png qa-output/preview-optimized.png
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add qa-output
+          git diff --cached --quiet && exit 0
+          git commit -m 'Capture landing typography before and after'
+          git push origin HEAD:day23-hero-review
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        if: always()
+        with:
+          name: Landing typography before and after
+          path: qa-output/*
+          retention-days: 10

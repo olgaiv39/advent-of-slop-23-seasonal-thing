@@ -3,20 +3,24 @@ import { cases, groundTruth } from './cases';
 import type { Evidence,File,Text } from './cases';
 import { labels, local, langs } from './i18n';
 import type { Lang,Word } from './i18n';
-import { asMinutes, stamp, freshProgress, freshArchive, loadArchive, saveArchive, eraseArchive, evaluate, chronology, openRecord, linkRecords, selectTheory, changeConfidence, evidenceTime, sortOrder, moveOrder, undoOrder, resetOrder, observe, reviewReady, finishPass } from './engine';
+import { asMinutes, stamp, freshProgress, freshArchive, loadArchive, saveArchive, eraseArchive, evaluate, chronology, openRecord, linkRecords, selectTheory, chooseConfidence, evidenceTime, sortOrder, moveOrder, undoOrder, resetOrder, reviewStage, finishPass, event as appendEvent } from './engine';
 import type { Confidence,Progress,Stance,Link } from './engine';
-import { environment,environmentMetadata,weatherSource } from './environment';
+import { environment,environmentMetadata,weatherSource,caseWeather,era5Source,stationSource,stationSchema,imgwTerms,imgwCredit,hourlyMetadata } from './environment';
 import { initialMap,mapSvg,mapSource } from './map';
 import { downloadReport } from './report';
 import { Atmosphere,Snow } from './ambient';
+import { editorial, answers, reopening, supportSources } from './editorial';
+import { observe } from './observation';
+import { investigator } from './investigator';
+import type { Answer } from './engine';
 
 const app=document.querySelector<HTMLElement>('#app')!;
 const dialog=document.querySelector<HTMLDialogElement>('#dialog')!;
 const audio=new Atmosphere(),snow=new Snow();
 let archive=loadArchive();
 let active:File|undefined;
-let lastFile='';
 const selected:Record<string,string>={};
+let examinedView='';
 let map=initialMap(), dragId='';
 let closeFocus:HTMLElement|null=null;
 let decision:(()=>void)|null=null;
@@ -25,6 +29,7 @@ const renderers=['summary','evidence','timeline','board','hypothesis','map','rep
 type Screen=typeof renderers[number];
 const w=(key:Word)=>local(archive.lang,labels[key]);
 const l=(text:Text)=>local(archive.lang,text);
+const edit=(key:keyof typeof editorial)=>l(editorial[key]);
 const esc=(text:string)=>text.replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[v]!));
 const asset=(id:string)=>`./art/${id}.webp`;
 const riverArt=new URL('./art/river.webp',document.baseURI).href;
@@ -38,12 +43,12 @@ const tab=(id:Screen,f:File,screen:Screen)=>`<a href="${route(f.id,id)}" ${id===
 const tag=(key:Word,kind='')=>`<span class="tag ${kind}">${w(key)}</span>`;
 const nn=(n:number)=>String(n).padStart(2,'0');
 const date=(value:string)=>new Intl.DateTimeFormat(archive.lang==='en'?'en-GB':archive.lang,{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));
-const stage=(f:File)=>{const p=current(f);return p.report?'finished':p.skipped?'skipped':p.visits?'working':'pending';};
+const stage=(f:File)=>{const p=current(f);return p.report?'finished':p.skipped?'skipped':p.hypothesis||Object.keys(p.opened).length?'working':'pending';};
 const badge='<span aria-hidden="true" class="mark"><i></i><i></i><i></i></span>';
 const siteMark=()=>`<a class="wordmark" href="#home">${badge}<span>${w('title')}</span></a>`;
-const header=(home=false)=>`<header class="topbar ${home?'topbar-home':''}">${siteMark()}<nav aria-label="${w('index')}" class="top-actions">
+const header=(home=false,quiet=false)=>`<header class="topbar ${home?'topbar-home':''}">${siteMark()}<nav aria-label="${w('index')}" class="top-actions">
  <a href="#archive">${w('index')}</a><a href="#methods">${w('methods')}</a>
- <button type="button" data-act="sound" class="sound-toggle" aria-pressed="${audio.active}"><span class="sound-dot"></span>${w(audio.active?'mute':'sound')}</button>
+ ${quiet?'':`<button type="button" data-act="sound" class="sound-toggle" aria-pressed="${audio.active}"><span class="sound-dot"></span>${w(audio.active?'mute':'sound')}</button>`}
  <nav class="language" aria-label="${w('language')}">${langs.map(v=>`<button type="button" data-act="lang" data-id="${v}" lang="${v}" aria-pressed="${archive.lang===v}">${v.toUpperCase()}</button>`).join('')}</nav>
  </nav></header>`;
 const footer=()=>`<footer class="footer"><span>${w('fiction')}</span><a href="#methods">${w('privacy')}</a><a href="#home">${w('exit')} ↗</a></footer>`;
@@ -61,43 +66,49 @@ function home(){
  </div>`;
 }
 function archiveIndex(){
- const count=cases.filter(f=>{const p=current(f);return p.skipped||p.report;}).length;
+ const stage06=reviewStage(archive);
  return `${header()}<section class="page index-page"><div class="page-intro"><p class="eyebrow">${w('fiction')}</p><h1>${w('index')}</h1><p>${w('subtitle')}</p></div>
  <div class="index-layout"><div class="case-list">${cases.map((f,i)=>`<a class="case-row" href="${route(f.id)}">
  <span class="case-number">${nn(i+1)}</span><img src="${asset(f.image)}" alt="" loading="lazy"><div><span class="eyebrow">${date(f.date)}</span><h2>${l(f.title)}</h2><p>${l(f.person)}</p></div><div class="case-right">${tag(stage(f),stage(f))}<span aria-hidden="true">↗</span></div></a>`).join('')}
- <a class="review-link" href="#review"><div><span class="eyebrow">${count}/5</span><strong>${w('review')}</strong></div><span>↗</span></a></div>
+ ${stage06==='hidden'?'':`<a class="case-row investigator-row" href="#review"><span class="case-number">06</span><span class="archive-drawer" aria-hidden="true"></span><div><span class="eyebrow">${edit('subject')}</span><h2>${edit('investigator')}</h2></div><div class="case-right"><span class="tag review-stamp">${edit(stage06==='complete'?'complete':'underReview')}</span><span aria-hidden="true">↗</span></div></a>`}</div>
  <aside class="index-map"><div class="section-top"><span class="eyebrow">${w('regional')}</span><a href="#map">${w('openMap')} ↗</a></div>${mapSvg(archive.lang,initialMap())}</aside></div>
  </section>${footer()}`;
 }
 function caseHead(f:File,screen:Screen){
  const i=cases.indexOf(f);
  return `<nav class="crumb"><a href="#archive">← ${w('index')}</a><span>${w('case')} ${nn(i+1)} / 05</span><a href="#home">${w('exit')}</a></nav>
- <div class="case-head"><div><p class="eyebrow">${date(f.date)}</p><h1>${l(f.title)}</h1></div><div class="case-head-actions">${tag(stage(f),stage(f))}${button(w('skip'),'skip',f.id,'quiet')}</div></div>
+ <div class="case-head"><div><p class="eyebrow">${date(f.date)}</p><h1>${l(f.title)}</h1></div><div class="case-head-actions">${tag(stage(f),stage(f))}${['finished','skipped'].includes(stage(f))?'':button(w('skip'),'skip',f.id,'quiet')}</div></div>
  <nav class="tabs" aria-label="${w('case')}">${renderers.map(x=>tab(x,f,screen)).join('')}</nav>`;
 }
 function dossier(f:File){
  return `<section class="document dossier"><img class="dossier-art" src="${asset(f.image)}" alt=""><div class="paper-copy">${tag('fictionEvidence')}<h2>${w('brief')}</h2><p class="lead">${l(f.intro)}</p><dl class="facts"><dt>${w('person')}</dt><dd>${l(f.person)}</dd><dt>${w('question')}</dt><dd>${l(f.question)}</dd></dl>
  <a class="primary" href="${route(f.id)}">${w('evidence')} ↗</a> ${button(w('restart'),'restart',f.id,'quiet')}</div></section>`;
 }
-function marginalia(f:File,p:Progress){
- const ob=observe(f,p), most=f.evidence.find(e=>e.id===ob.most)!,unread=f.evidence.find(e=>e.id===ob.unread);
+function marginalia(f:File){
+ const {reads}=observe(archive), most=f.evidence.reduce((record,e)=>(reads.get(e.id)?.length??0)>(reads.get(record.id)?.length??0)?e:record);
+ const count=reads.get(most.id)?.length??0;
  return `<aside class="marginalia"><p class="eyebrow"><span class="indicator"></span>${w('observe')}</p><p class="system-fragment">${l(f.pattern)}</p><div class="marginal-rule"></div>
  <p class="eyebrow">${w('observation')}</p>
- ${ob.count>=2?`<p>${w('seen')} <em>${l(most.title)}</em> <strong>${ob.count}</strong> ${w('times')}.</p>`:`<p>${w('readerHint')}</p>`}
- ${ob.changes?`<p>${w('changes')} <strong>${ob.changes}</strong></p>`:''}
- ${ob.returns?`<p>${w('returns')} <strong>${ob.returns}</strong></p>`:''}
- ${unread&&ob.count>=2?`<p>${w('unread')} <em>${l(unread.title)}</em></p>`:''}
+ ${count>=2?`<p>${reopening(archive.lang,l(most.title),count-1)}</p>`:`<p>${w('readerHint')}</p>`}
  <a href="#methods">${w('privacy')} ↗</a></aside>`;
 }
 function fields(e:Evidence){return e.fields?`<dl class="facts field-grid">${e.fields.map(([label,value])=>`<dt>${l(label)}</dt><dd>${l(value)}</dd>`).join('')}</dl>`:'';}
 function weatherCard(f:File,p:Progress){
  const e=environment[f.date];if(!e)return '';
- const format=new Intl.NumberFormat(archive.lang,{maximumFractionDigits:1,minimumFractionDigits:1});
- return `<section class="weather-card"><div class="doc-eyebrow">${tag('verified','confirmed')}${tag('model')}</div><h2>${w('weather')}</h2>
+ const format=new Intl.NumberFormat(archive.lang,{maximumFractionDigits:1,minimumFractionDigits:1}), hour=caseWeather[f.id];
+ const modelNum=(n:number)=>format.format(n), vis=new Intl.NumberFormat(archive.lang);
+ const context=f.id==='photo'?'photoContext':'hourContext';
+ return `<section class="weather-card"><div class="doc-eyebrow">${tag('verified','confirmed')}<span class="tag">${edit('daylightSource')}</span></div><h2>${w('weather')}</h2>
   <div class="weather-values"><span>${w('sunrise')} <b>${e.rise}</b></span><span>${w('sunset')} <b>${e.set}</b></span>
   <span>${w('daylight')} <b>${asMinutes(e.set)-asMinutes(e.rise)} min</b></span><span>${w('temperature')} <b>${format.format(e.low)} / ${format.format(e.high)} °C</b></span></div>
-  <p>${w('weatherNote')}</p><a href="#methods">${w('licence')} ↗</a>
-  ${f.id==='photo'?`<div class="weather-action">${button(w(p.environment?'weatherUsed':'weatherUse'),'environment',f.id,'quiet')}</div>`:''}</section>`;
+  <p>${w('weatherNote')}</p>
+  ${hour?`<p class="weather-context">${edit(context)}</p>
+  <details class="weather-source"><summary>${edit('modelHour')} · ERA5</summary><table data-weather="model"><caption>${edit('modelHour')} · CET</caption><thead><tr><th scope="col">CET</th><th scope="col">${edit('precip')}</th><th scope="col">${edit('snow')}</th><th scope="col">${edit('wind')}</th><th scope="col">${edit('cloud')}</th></tr></thead><tbody>
+  ${hour.model.map(v=>`<tr><th scope="row">${v.cet}</th><td>${modelNum(v.precip)} mm</td><td>${modelNum(v.snow)} cm</td><td>${modelNum(v.wind)} km/h · ${v.direction}°</td><td>${v.cloud}%</td></tr>`).join('')}</tbody></table><p>${edit('previousHour')}</p></details>
+  <details class="weather-source"><summary>${edit('stationMeasure')} · Warszawa-Okęcie</summary><table data-weather="station"><caption>${edit('observations')} · ${hourlyMetadata.station.name}</caption><thead><tr><th scope="col">CET / UTC</th><th scope="col">${edit('visibility')}</th><th scope="col">${edit('wind')}</th></tr></thead><tbody>
+  ${hour.station.map(v=>`<tr><th scope="row">${stamp(asMinutes(v.utc)+60)} / ${v.utc}</th><td>${vis.format(v.visibility)} m</td><td>${v.wind} m/s · ${v.direction}°</td></tr>`).join('')}</tbody></table><p>${edit('stationNote')}</p><p class="source-credit" lang="pl">${imgwCredit}</p></details>`:''}
+  <a href="#methods">${w('licence')} ↗</a>
+  ${hour?`<div class="weather-action">${button(w(p.environment?'weatherUsed':'weatherUse'),'environment',f.id,'quiet')}</div>`:''}</section>`;
 }
 function evidence(f:File,p:Progress){
  const idx=Math.max(0,f.evidence.findIndex(v=>v.id===selected[f.id])),e=f.evidence[idx]!;
@@ -111,8 +122,8 @@ function evidence(f:File,p:Progress){
  <h2>${l(e.title)}</h2>${e.time?`<p class="doc-time">${e.time}${e.clock?' · '+w('raw'):' CET'}</p>`:''}
  ${e.image?`<button class="photo-button" type="button" data-act="zoom" data-id="${e.id}" aria-label="${w('zoom')}"><img src="${asset(e.image)}" alt="${l(e.title)}"><span>${w('zoom')} ⊕</span></button>`:''}
  <p class="record-body">${l(e.body)}</p>${fields(e)}
- <div class="doc-actions">${button(w(p.pins.includes(e.id)?'unpin':'pin'),'pin',e.id,'quiet')}${button(w('compare'),'compare',e.id,'quiet')}${next?button(w('next')+' →','record',next.id,'quiet'):''}</div></article>
- ${f.id==='photo'?weatherCard(f,p):''}</div>${marginalia(f,p)}</div>`;
+ <div class="doc-actions">${!p.opened[e.id]?button(edit('mark'),'record',e.id,'quiet'):''}${button(w(p.pins.includes(e.id)?'unpin':'pin'),'pin',e.id,'quiet')}${button(w('compare'),'compare',e.id,'quiet')}${p.opened[e.id]?button(edit(p.excluded.includes(e.id)?'include':'exclude'),'exclude',e.id,'quiet'):''}${next?button(w('next')+' →','record',next.id,'quiet'):''}</div></article>
+ ${['photo','hour'].includes(f.id)?weatherCard(f,p):''}</div>${marginalia(f)}</div>`;
 }
 function times(f:File,p:Progress){
  return `<div class="time-layout"><section class="panel timeline-panel"><div class="section-top"><div><p class="eyebrow">${w('model')}</p><h2>${w('timeline')}</h2></div><span class="mono">CET · UTC+01:00</span></div>
@@ -150,7 +161,8 @@ function hypothesis(f:File,p:Progress){
  <fieldset class="confidence"><legend>${w('confidence')}</legend>${(['reserved','moderate','strong'] as const).map(conf=>`<button type="button" data-act="confidence" data-id="${conf}" aria-pressed="${p.confidence===conf}">${w(conf)}</button>`).join('')}</fieldset>
  <button type="button" data-act="submit" class="primary" ${!selected?'disabled':''}>${w('submit')} ↗</button></section>
  <section class="panel"><h2>${w('evidence')}</h2>
- ${selected?`<ul class="stance-list">${f.evidence.filter(e=>p.opened[e.id]).map(e=>`<li><button type="button" class="line-button" data-act="record" data-id="${e.id}">${l(e.title)}</button>
+ ${p.excluded.length?`<p class="panel-note">${edit('offReview')}</p>`:''}
+ ${selected?`<ul class="stance-list">${f.evidence.filter(e=>p.opened[e.id]&&!p.excluded.includes(e.id)).map(e=>`<li><button type="button" class="line-button" data-act="record" data-id="${e.id}">${l(e.title)}</button>
  <select data-change="stance" data-id="${e.id}" aria-label="${esc(l(e.title))}"><option value="">${w('neutral')}</option><option value="support" ${p.positions[selected.id]?.[e.id]==='support'?'selected':''}>${w('supported')}</option><option value="challenge" ${p.positions[selected.id]?.[e.id]==='challenge'?'selected':''}>${w('challenge')}</option></select></li>`).join('')}</ul>`:`<p class="empty">${w('noAssessment')}</p>`}</section></div>`;
 }
 function mapView(f?:File,p?:Progress){
@@ -176,35 +188,42 @@ function report(f:File,p:Progress){
  <dl class="facts"><dt>${w('hypothesis')}</dt><dd>${l(h.title)}</dd><dt>${w('initial')}</dt><dd>${w(p.initial??r.confidence)}</dd><dt>${w('final')}</dt><dd>${w(r.confidence)}</dd>
  <dt>${w('coverage')}</dt><dd>${r.coverage}/${f.evidence.length} · ${f.evidence.filter(e=>r.considered.includes(e.id)).map(e=>l(e.title)).join(' · ')}</dd><dt>${w('dependencies')}</dt><dd>${r.important}/${h.requires.length}</dd>
  <dt>${w('unsupportedNotes')}</dt><dd>${r.unsupported}</dd></dl>
+ ${r.excluded?.length?`<h3>${edit('excluded')}</h3><p>${f.evidence.filter(e=>r.excluded?.includes(e.id)).map(e=>l(e.title)).join(' · ')}</p>`:''}
  ${r.missing.length?`<h3>${w('outstanding')}</h3><ul>${r.missing.map(id=>`<li>${l(f.evidence.find(e=>e.id===id)!.title)}</li>`).join('')}</ul>`:''}
  ${gaps.length?`<h3>${w('reason')}</h3><ul>${gaps.map(g=>`<li>${g}</li>`).join('')}</ul>`:''}
  <h3>${w('recognised')}</h3>${linkText?`<ul>${linkText}</ul>`:'—'}
  <h3>${w('alternatives')}</h3><ul>${f.hypotheses.filter(x=>r.alternatives.includes(x.id)).map(x=>`<li><strong>${l(x.title)}</strong> · ${l(x.detail)}</li>`).join('')}</ul>
  <h3>${w('resolution')}</h3><p><strong>${l(reference.title)}</strong></p><p>${l(f.ending)}</p><p class="paper-quote">“${l(f.human)}”</p>
  <h3>${w('missing')}</h3><p>${l(f.missing)}</p>
+ ${r.context&&caseWeather[f.id]?`<h3>${edit('reportSources')}</h3><p>${edit(f.id==='photo'?'photoContext':'hourContext')}</p>`:''}
  <div class="doc-actions">${button(w('download'),'download',f.id,'primary')}<a href="${route(f.id,'hypothesis')}">${w('revise')} ↗</a><a href="#archive">${w('index')} ↗</a></div></article>`;
 }
 function methods(){
  return `${header()}<section class="page methods-page"><div class="page-intro"><p class="eyebrow">${w('fiction')}</p><h1>${w('methods')}</h1></div>
  <div class="methods-grid"><section class="panel"><h2>${w('privacy')}</h2><p>${w('privacyBody')}</p><p>${w('noticeBody')}</p>
  <label class="volume">${w('volume')} <input type="range" data-input="volume" min="0" max="1" step=".02" value="${audio.volume}"></label>
- ${button(w('delete'),'delete','','quiet')}</section>
- <section class="panel"><h2>${w('licence')}</h2><p>${w('sourceNote')}</p><p>${w('weatherNote')} ${w('noWater')}</p>
- <dl class="source-meta"><dt>${w('verified')}</dt><dd>${environmentMetadata.model}</dd><dt>CET</dt><dd>${environmentMetadata.timezone}</dd><dt>WGS84</dt><dd>52.2297, 21.0122 → 52.199997, 21.0</dd><dt>CC BY 4.0</dt><dd>2023-12-12 — 2023-12-16 / 2026-12-23</dd></dl>
- <ul class="source-links"><li><a href="${weatherSource}" target="_blank" rel="noopener">Open-Meteo / ERA5-Land ↗</a></li><li><a href="https://danepubliczne.imgw.pl/" target="_blank" rel="noopener">IMGW · dane publiczne ↗</a></li><li><a href="https://hydro.imgw.pl/" target="_blank" rel="noopener">IMGW · hydrologia ↗</a></li><li><a href="https://dane.um.warszawa.pl/" target="_blank" rel="noopener">Warszawa · otwarte dane ↗</a></li><li><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors (ODbL) ↗</a></li><li><a href="https://go2warsaw.pl/wp-content/uploads/Mapa-Warszawy.pdf" target="_blank" rel="noopener">Warsaw Tourism Office ↗</a></li></ul></section></div></section>${footer()}`;
+ ${button(w('delete'),'delete','','quiet')}<p><a class="text-link" href="#beyond">${edit('beyond')} ↗</a></p></section>
+ <section class="panel"><h2>${w('licence')}</h2><p>${w('sourceNote')}</p><p>${w('weatherNote')}</p><p>${edit('weatherCoverage')}</p>
+ <dl class="source-meta"><dt>${edit('daylightSource')}</dt><dd>${environmentMetadata.model} · ${environmentMetadata.timezone}</dd><dt>${edit('modelHour')}</dt><dd>${hourlyMetadata.model.name} · ${hourlyMetadata.model.grid.join(', ')} · CC BY 4.0</dd><dt>${edit('stationMeasure')}</dt><dd>${hourlyMetadata.station.name} · ${hourlyMetadata.station.position.join(' · ')} · IMGW ${hourlyMetadata.station.id}</dd></dl>
+ <p>${edit('weatherOmitted')}</p><p class="source-credit" lang="pl">${imgwCredit}</p>
+ <ul class="source-links"><li><a href="${weatherSource}" target="_blank" rel="noopener">Open-Meteo / ERA5-Land ↗</a></li><li><a href="${era5Source}" target="_blank" rel="noopener">Open-Meteo / ERA5 ↗</a></li><li><a href="https://open-meteo.com/en/license" target="_blank" rel="noopener">Open-Meteo · CC BY 4.0 ↗</a></li><li><a href="${stationSource}" target="_blank" rel="noopener">IMGW · Warszawa-Okęcie (ZIP) ↗</a> · <a href="${stationSchema}" target="_blank" rel="noopener">SYNOP ↗</a> · <a href="${imgwTerms}" target="_blank" rel="noopener">${w('licence')} ↗</a></li><li><a href="https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne/dane_hydrologiczne/dobowe/2023/" target="_blank" rel="noopener">IMGW · 2023 · hydrologia ↗</a></li><li><a href="https://dane.um.warszawa.pl/" target="_blank" rel="noopener">Warszawa · otwarte dane ↗</a></li><li><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors (ODbL) ↗</a></li><li><a href="https://go2warsaw.pl/wp-content/uploads/Mapa-Warszawy.pdf" target="_blank" rel="noopener">Warsaw Tourism Office ↗</a></li></ul></section></div></section>${footer()}`;
 }
-function review(){
- if(!reviewReady(archive))return `${header()}<section class="page page-intro"><h1>${w('review')}</h1><p>${w('locked')}</p><a class="primary" href="#archive">${w('index')} ↗</a></section>${footer()}`;
- const p=Object.values(archive.progress);
- const measures:[Word,number][]=[['revisits',p.reduce((n,x)=>n+Object.values(x.opened).reduce((a,v)=>a+Math.max(0,v-1),0),0)],['changes',p.reduce((n,x)=>n+x.changes,0)],['overlooked',p.reduce((n,x)=>n+x.overlooked.length,0)],['unresolved',p.filter(x=>x.report?.uncertain).length],['revisions',p.reduce((n,x)=>n+x.revisions,0)]];
- return `${header()}<section class="page review-page"><div class="page-intro"><p class="eyebrow">${w('observation')}</p><h1>${w('review')}</h1><p>${w('reveal')}</p></div>
- <dl class="review-metrics">${measures.map(([title,value])=>`<div><dt>${w(title)}</dt><dd>${value}</dd></div>`).join('')}</dl>
- <div class="review-files">${cases.map(f=>`<a href="${route(f.id,current(f).report?'report':'evidence')}">${l(f.title)} ${tag(stage(f))} ↗</a>`).join('')}</div></section>
- <section class="ending"><div><p>${w('closing1')}</p><p>${w('closing2')}</p><a class="primary" href="#archive">${w('replay')} ↗</a></div></section>${footer()}`;
+function ending(){
+ return `${header()}<section class="ending"><div><p>${w('closing1')}</p><p>${w('closing2')}</p><div class="toolbar"><a class="primary" href="#archive">${w('replay')} ↗</a><a class="quiet" href="#beyond">${edit('beyond')} ↗</a></div></div></section>${footer()}`;
+}
+function documentary(){
+ const link=(href:string,label:string)=>`<a href="${href}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${label} ↗</a>`;
+ const support=archive.lang==='en'?supportSources.supportEn:supportSources.supportPl;
+ return `${header(false,true)}<section class="documentary"><div class="documentary-inner"><p class="eyebrow">${w('methods')}</p><h1>${edit('beyond')}</h1>
+  <div class="documentary-lead"><p>${edit('beyondA')}</p><p>${edit('beyondB')}</p><p>${edit('beyondC')}</p></div>
+  <section class="support-resources"><h2>${edit('resources')}</h2><div class="support-columns">
+  <div><h3>${edit('support')}</h3><p>${edit('supportBody')}</p><p>${link(support,edit('supportLink'))}</p><p>${link(supportSources.itaka,'zaginieni.pl')}</p></div>
+  <div><h3>${edit('police')}</h3><p>${edit('policeBody')}</p><p>${link(supportSources.police,edit('policeLink'))}</p></div>
+  </div></section><p class="independent">${edit('independent')}</p><a href="#methods">← ${w('methods')}</a></div></section>${footer()}`;
 }
 
 function showModal(title:string,html:string,onYes?:()=>void){
- closeFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
+ if(!dialog.open)closeFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
  decision=onYes??null;
  dialog.innerHTML=`<div class="dialog-top"><h2 id="modal-title">${title}</h2><button class="quiet" type="button" data-act="close" aria-label="${w('close')}">×</button></div>${html}`;
  if(!dialog.open)dialog.showModal();
@@ -219,28 +238,27 @@ function compare(f:File,e:Evidence,id=''){
  const wasOpen=dialog.open;
  showModal(w('compare'),`<label class="compare-choice">${w('chooseCompare')} <select id="compare-with" data-change="compare" data-id="${e.id}">${f.evidence.filter(v=>v.id!==e.id).map(v=>`<option value="${v.id}" ${v.id===next.id?'selected':''}>${l(v.title)}</option>`).join('')}</select></label><div class="comparison">${present(e)}${present(next)}</div>`);
  if(wasOpen)dialog.querySelector<HTMLSelectElement>('#compare-with')?.focus({preventScroll:true});
- openRecord(current(f),next.id);persist();
+ if(id)readRecord(f,next.id);
 }
+function readRecord(f:File,id:string){openRecord(current(f),id);appendEvent(archive,['read',f.id,id]);persist();}
 function render(){
  document.documentElement.lang=archive.lang;document.title=w('title');
  const hash=location.hash.slice(1)||'home';
- if(hash!=='home'&&!archive.notice&&hash!=='methods'){active=undefined;app.innerHTML=home();snow.attach(document.querySelector('#snow'));if(!dialog.open)notice('#'+hash);return;}
+ if(!examinedView.startsWith(`${hash}/`))examinedView='';
+ const review=reviewStage(archive), quiet=hash==='beyond';
+ audio.setScene(quiet?'quiet':review==='hidden'?'archive':'late');
+ if(hash!=='home'&&!archive.notice&&hash!=='methods'&&!quiet){active=undefined;app.innerHTML=home();snow.attach(document.querySelector('#snow'));if(!dialog.open)notice('#'+hash);return;}
  const[,id,view]=hash.split('/');
  active=hash.startsWith('case/')?cases.find(f=>f.id===id):undefined;
- if(lastFile&&lastFile!==active?.id){
-  const previous=cases.find(f=>f.id===lastFile);
-  if(previous){finishPass(previous,current(previous));persist();}
- }
  if(active){
   const f=active,p=current(f),screen=renderers.includes(view as Screen)?view as Screen:'evidence';
-  if(lastFile!==f.id){p.visits++;p.skipped=false;lastFile=f.id;archive.last=f.id;persist();}
-  if(screen==='evidence'&&!selected[f.id]){selected[f.id]=f.evidence[0]!.id;openRecord(p,selected[f.id]!);persist();}
   const inner=screen==='summary'?dossier(f):screen==='evidence'?evidence(f,p):screen==='timeline'?times(f,p):screen==='board'?board(f,p):
     screen==='hypothesis'?hypothesis(f,p):screen==='map'?mapView(f,p):report(f,p);
   app.innerHTML=`${header()}<section class="page case-page" data-case="${f.id}" data-screen="${screen}">${caseHead(f,screen)}${inner}</section>${footer()}`;
  }else{
-  lastFile='';
-  app.innerHTML=hash==='archive'?archiveIndex():hash==='methods'?methods():hash==='review'?review():hash==='map'?`${header()}<section class="page">${mapView()}</section>${footer()}`:home();
+  app.innerHTML=hash==='archive'?archiveIndex():hash==='methods'?methods():quiet?documentary():
+    hash.split('/')[0]==='review'?(review==='hidden'?archiveIndex():`${header()}${investigator(archive,id)}${footer()}`):
+    hash==='ending'?(review==='complete'&&archive.answer?ending():archiveIndex()):hash==='map'?`${header()}<section class="page">${mapView()}</section>${footer()}`:home();
  }
  app.querySelector('[data-act="map-in"]')?.setAttribute('aria-label',w('zoomIn'));
  app.querySelector('[data-act="map-out"]')?.setAttribute('aria-label',w('zoomOut'));
@@ -281,26 +299,49 @@ function focusAction(action:string,id:string,value?:string){
  nodes.find(n=>(n.dataset.act??n.dataset.change)===action&&(n.dataset.id??'')===id&&(!value||n.getAttribute('value')===value))?.focus({preventScroll:true});
 }
 document.addEventListener('click',event=>{
- const target=(event.target as Element|null)?.closest<HTMLElement>('[data-act]');if(!target)return;
+ const node=event.target as Element|null;
+ const target=node?.closest<HTMLElement>('[data-act]');
+ if(!target){
+  const hash=node?.closest<HTMLAnchorElement>('a[href^="#"]')?.getAttribute('href');
+  if(active&&hash&&!hash.startsWith(`#case/${active.id}/`)){
+   const p=current(active);
+   if(!p.report&&!p.skipped&&(p.hypothesis||Object.keys(p.opened).length)){
+    appendEvent(archive,['leave',active.id]);persist();
+   }
+  }
+  return;
+ }
  const act=target.dataset.act!,id=target.dataset.id??'', f=active,p=f?current(f):undefined;
  if(act==='close'){dialog.close();return;}
  if(act==='yes'){const answer=decision;dialog.close();decision=null;answer?.();return;}
  if(act==='sound'){void audio.toggle().then(()=>{render();focusAction(act,id);}).catch(()=>{});return;}
- if(act==='lang'&&langs.includes(id as Lang)){archive.lang=id as Lang;persist();render();if(dialog.open){dialog.close();if(!archive.notice&&location.hash&&location.hash!=='#home'&&location.hash!=='#methods')notice(location.hash);}focusAction(act,id);return;}
- if(act==='delete'){ask('deleteQ',()=>{eraseArchive();const lang=archive.lang;archive={...freshArchive(),lang};for(const k of Object.keys(selected))delete selected[k];lastFile='';go('#home');});return;}
+ if(act==='lang'&&langs.includes(id as Lang)){archive.lang=id as Lang;persist();render();if(dialog.open){dialog.close();if(!archive.notice&&location.hash&&!['#home','#methods','#beyond'].includes(location.hash))notice(location.hash);}focusAction(act,id);return;}
+ if(act==='delete'){ask('deleteQ',()=>{eraseArchive();const lang=archive.lang;archive={...freshArchive(),lang};for(const k of Object.keys(selected))delete selected[k];go('#home');});return;}
+ if(act==='answer'&&id in answers&&reviewStage(archive)==='complete'){archive.answer=id as Answer;persist();render();focusAction(act,id);return;}
  if(act==='map-in'||act==='map-out'){zoomMap(act==='map-in'?1.25:.8);return;}
  if(act==='map-reset'){map=initialMap();render();focusAction(act,id);return;}
  if(!f||!p)return;
  const entry=f.evidence.find(e=>e.id===id);
  if(act==='zoom'&&entry?.image){showModal(w('zoom'),`<label class="zoom-slider">${w('zoom')} <input data-input="photo-zoom" type="range" min="1" max="3" step=".1" value="1"></label><div class="zoom-window" tabindex="0"><img id="zoom-img" src="${asset(entry.image)}" alt="${esc(l(entry.title))}"></div>`);return;}
  if(act==='compare'&&entry){compare(f,entry);return;}
- if(act==='skip'){ask('skipQ',()=>{p.skipped=true;persist();go('#archive');});return;}
- if(act==='restart'){ask('restartQ',()=>{archive.progress[f.id]=freshProgress(f);delete selected[f.id];lastFile='';persist();go(route(f.id));});return;}
- if(act==='record'&&entry){selected[f.id]=id;openRecord(p,id);persist();const onEvidence=location.hash===route(f.id);go(route(f.id));if(onEvidence)focusAction('record',id);return;}
+ if(act==='skip'){ask('skipQ',()=>{p.skipped=true;appendEvent(archive,['skip',f.id]);persist();go('#archive');});return;}
+ if(act==='restart'){ask('restartQ',()=>{archive.progress[f.id]=freshProgress(f);archive.events=archive.events.filter(e=>e[1]!==f.id);archive.answer=null;delete selected[f.id];persist();go(route(f.id));});return;}
+ if(act==='record'&&entry){
+  const targetRoute=route(f.id),onEvidence=location.hash===targetRoute,view=`${targetRoute.slice(1)}/${id}`;
+  if(examinedView!==view)readRecord(f,id);
+  selected[f.id]=id;examinedView=view;go(targetRoute);
+  if(onEvidence)focusAction('record',id);
+  return;
+ }
  if(act==='pin'&&entry){if(p.pins.includes(id)){p.pins=p.pins.filter(x=>x!==id);p.links=p.links.filter(x=>x.a!==id&&x.b!==id);}else p.pins.push(id);}
  else if(act==='remove-link')p.links.splice(Number(id),1);
- else if(act==='hypothesis')selectTheory(p,id);
- else if(act==='confidence')changeConfidence(p,id as Confidence);
+ else if(act==='hypothesis'&&p.hypothesis!==id){appendEvent(archive,['theory',f.id,p.hypothesis,id]);selectTheory(p,id);}
+ else if(act==='confidence')chooseConfidence(archive,f,id as Confidence);
+ else if(act==='exclude'&&entry&&p.opened[id]){
+  const excluded=!p.excluded.includes(id);
+  p.excluded=excluded?[...p.excluded,id]:p.excluded.filter(x=>x!==id);
+  appendEvent(archive,['exclude',f.id,id,excluded]);
+ }
  else if(act==='environment')p.environment=true;
  else if(act==='undo')undoOrder(p);
  else if(act==='sort')sortOrder(f,p);
@@ -308,7 +349,7 @@ document.addEventListener('click',event=>{
  else if(act==='order-up'||act==='order-down')moveOrder(p,id,p.order.indexOf(id)+(act==='order-up'?-1:1));
  else if(act==='clear-offset')p.offsets={};
  else if(act==='offset-up'||act==='offset-down')p.offsets[id]=Math.max(-180,Math.min(180,(p.offsets[id]??0)+(act==='offset-up'?5:-5)));
- else if(act==='submit'){finishPass(f,p);p.report=evaluate(f,p);p.skipped=false;persist();go(route(f.id,'report'));return;}
+ else if(act==='submit'){const outcome=evaluate(f,p);if(!outcome)return;finishPass(archive,f,p,outcome);p.report=outcome;p.skipped=false;persist();go(route(f.id,'report'));return;}
  else if(act==='download'){downloadReport(f,p,archive.lang);return;}
  else return;
  persist();render();focusAction(act,id);

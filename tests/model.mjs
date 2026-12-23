@@ -5,8 +5,10 @@ const vite=await createServer({server:{middlewareMode:true,watch:null},appType:'
 after(()=>vite.close());
 const {cases,groundTruth}=await vite.ssrLoadModule('/src/cases.ts');
 const e=await vite.ssrLoadModule('/src/engine.ts');
+const {observe}=await vite.ssrLoadModule('/src/observation.ts');
+const {reopening,supportSources}=await vite.ssrLoadModule('/src/editorial.ts');
 const {labels,local}=await vite.ssrLoadModule('/src/i18n.ts');
-const {environment,environmentMetadata}=await vite.ssrLoadModule('/src/environment.ts');
+const {environment,environmentMetadata,caseWeather,era5Source,stationSource,stationSchema,hourlyMetadata}=await vite.ssrLoadModule('/src/environment.ts');
 
 test('five stories, unique stable IDs, valid dependencies and translated records',()=>{
  const ids=cases.flatMap(f=>[f.id,...f.evidence.map(x=>x.id),...f.hypotheses.map(x=>x.id),...f.relations.map(x=>x.id)]);
@@ -65,6 +67,7 @@ test('a correct guess with poor reasoning receives partial feedback',()=>{
 test('a reversed correct contradiction is recognised, moving its type revokes it',()=>{
  const f=cases[0],p=e.freshProgress(f),r=f.relations[0];
  e.selectTheory(p,f.hypotheses[0].id);
+ e.openRecord(p,r.a);e.openRecord(p,r.b);
  p.pins=[r.a,r.b];e.linkRecords(p,{a:r.b,b:r.a,type:r.type});
  assert.deepEqual(e.evaluate(f,p).links,[r.id]);
  e.linkRecords(p,{a:r.a,b:r.b,type:'supports'});
@@ -75,17 +78,74 @@ test('a reversed correct contradiction is recognised, moving its type revokes it
 test('behavioural observations count only actions and survive language changes and reload',()=>{
  const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
  const a=e.freshArchive(),f=cases[0],p=a.progress[f.id];
- e.openRecord(p,'coat.inventory');e.openRecord(p,'coat.inventory');
- e.selectTheory(p,f.hypotheses[0].id);e.selectTheory(p,f.hypotheses[1].id);e.changeConfidence(p,'moderate');
- p.note='private';p.visits=2;a.lang='pl';e.saveArchive(a,storage);
+ e.selectTheory(p,f.hypotheses[0].id);
+ e.event(a,['read',f.id,'coat.inventory']);e.event(a,['read',f.id,'coat.inventory']);
+ e.event(a,['theory',f.id,f.hypotheses[0].id,f.hypotheses[1].id]);
+ e.chooseConfidence(a,f,'reserved');
+ assert.equal(observe(a).confidence.length,0);
+ e.chooseConfidence(a,f,'moderate');e.chooseConfidence(a,f,'moderate');
+ p.note='private';a.lang='pl';e.saveArchive(a,storage);
  const read=e.loadArchive(storage);assert.equal(read.lang,'pl');assert.deepEqual(read,a);
- assert.deepEqual(e.observe(f,p),{revisits:1,unread:'coat.intake',most:'coat.inventory',count:2,changes:1,revisions:1,returns:1});
+ const facts=observe(a);
+ assert.deepEqual(facts.reads.get('coat.inventory'),[1,2]);
+ assert.deepEqual(facts.changes[0].prior,{number:2,event:['read','coat','coat.inventory']});
+ assert.equal(facts.confidence.length,1);
+ assert.deepEqual(a.events.slice(-2),[['confidence','coat','','reserved'],['confidence','coat','reserved','moderate']]);
+ assert.match(reopening('en','Record',1),/1 time\./);assert.match(reopening('en','Record',4),/4 times\./);
+ assert.match(reopening('pl','Materiał',1),/1 raz\./);assert.match(reopening('pl','Materiał',4),/4 razy\./);
+ assert.match(reopening('ru','Запись',3),/3 раза\./);assert.match(reopening('ru','Запись',5),/5 раз\./);
  e.eraseArchive(storage);assert.equal(e.loadArchive(storage).progress.coat.note,'');
 });
 test('review opens after intentional skips and data match the source snapshot',()=>{
- const a=e.freshArchive();assert(!e.reviewReady(a));
+ const a=e.freshArchive();assert(!e.reviewReady(a));assert.equal(e.reviewStage(a),'hidden');
+ for(const f of cases.slice(0,4)){
+  const p=a.progress[f.id];e.selectTheory(p,groundTruth[f.id]);p.report=e.evaluate(f,p);
+ }
+ assert.equal(e.reviewStage(a),'partial');
  for(const k of Object.keys(a.progress))a.progress[k].skipped=true;
- assert(e.reviewReady(a));assert.deepEqual(Object.keys(environment),cases.map(f=>f.date));
+ assert(e.reviewReady(a));assert.equal(e.reviewStage(a),'complete');assert.deepEqual(Object.keys(environment),cases.map(f=>f.date));
  assert.deepEqual(environment['2023-12-13'],{rise:'07:36',set:'15:23',low:.5,high:3});
  assert.equal(environmentMetadata.timezone,'Europe/Warsaw (CET, UTC+01:00)');
+});
+test('only an assessment followed by a first open establishes a previously unexamined record',()=>{
+ const a=e.freshArchive(),f=cases[0],p=a.progress[f.id];
+ e.selectTheory(p,'coat.separate');
+ e.openRecord(p,'coat.inventory');e.event(a,['read',f.id,'coat.inventory']);
+ e.event(a,['leave',f.id]);e.event(a,['skip',f.id]);
+ assert.equal(observe(a).recovered.size,0);
+ e.openRecord(p,'coat.transport');p.excluded=['coat.transport'];e.event(a,['exclude',f.id,'coat.transport',true]);
+ e.openRecord(p,'coat.intake');e.event(a,['read',f.id,'coat.intake']);
+ const outcome=e.evaluate(f,p);assert.deepEqual(outcome.excluded,['coat.transport']);assert(!outcome.considered.includes('coat.transport'));
+ e.finishPass(a,f,p,outcome);
+ assert.deepEqual(a.events.at(-1),['assess','coat',['coat.witness','coat.transaction','coat.contact'],['coat.chain']]);
+ e.openRecord(p,'coat.witness');e.event(a,['read',f.id,'coat.witness']);
+ assert.deepEqual([...observe(a).recovered],[['coat.witness',[6,7]]]);
+});
+test('legacy saves preserve working files and discard unreliable counters from the observation log',()=>{
+ const legacy={version:1,lang:'ru',last:'coat',notice:true,progress:{coat:{note:'Preserved',opened:{'coat.inventory':6},overlooked:['coat.witness'],visits:3}}};
+ const data=new Map([['river-archive-v1',JSON.stringify(legacy)]]);
+ const storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ const a=e.loadArchive(storage);
+ assert.equal(a.version,2);assert.equal(a.progress.coat.note,'Preserved');assert.equal(a.progress.coat.opened['coat.inventory'],6);
+ assert.deepEqual(a.events,[]);assert(a.migrated);assert.equal(observe(a).reads.size,0);
+ assert(e.saveArchive(a,storage));assert(!data.has('river-archive-v1'));
+ data.set('river-archive-v1',JSON.stringify(legacy));e.eraseArchive(storage);assert.equal(data.size,0);
+});
+test('documentary resources are direct organisation-level links',()=>{
+ assert.deepEqual(Object.values(supportSources).map(url=>new URL(url).hostname),['www.zaginieni.pl','zaginieni.pl','zaginieni.pl','policja.pl']);
+ assert(Object.values(supportSources).every(url=>url.startsWith('https://')&&!url.includes('/osoba/')));
+});
+test('the weather record separates gridded estimates, station instruments and astronomical dates',()=>{
+ const era5=new URL(era5Source);
+ assert.equal(era5.searchParams.get('models'),'era5');
+ assert.equal(era5.searchParams.get('timezone'),'Europe/Warsaw');
+ assert.equal(era5.searchParams.get('hourly'),'precipitation,snowfall,wind_speed_10m,wind_direction_10m,cloud_cover');
+ assert.deepEqual(hourlyMetadata.model.grid,[52.25,21]);
+ assert(stationSource.endsWith('/2023/2023_375_s.zip'));assert(stationSchema.endsWith('s_t_format.txt'));
+ assert.deepEqual(caseWeather.hour.model[0],{cet:'21:00',precip:.1,snow:0,wind:18.1,direction:276,cloud:100});
+ assert.deepEqual(caseWeather.photo.station[1],{utc:'14:00',visibility:6256,wind:3,direction:76});
+ for(const [file,window] of Object.entries(caseWeather)){
+  assert(cases.some(f=>f.id===file));
+  assert.deepEqual(window.station.map(s=>e.stamp(e.asMinutes(s.utc)+60)),window.model.map(m=>m.cet));
+ }
 });

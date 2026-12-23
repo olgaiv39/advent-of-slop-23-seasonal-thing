@@ -1,0 +1,97 @@
+import { tr as t } from './cases';
+import { local } from './i18n';
+import type { Lang } from './i18n';
+import type { Answer } from './engine';
+
+export const editorial={
+ file:t('File','Akta','Дело'),
+ investigator:t('Subject: The Investigator','Przedmiot obserwacji: osoba prowadząca śledztwo','Объект наблюдения: вы'),
+ subject:t('Behavioural observation','Obserwacja zachowań','Наблюдение за действиями'),
+ underReview:t('Under review','W trakcie analizy','На рассмотрении'),
+ complete:t('Inventory released','Wykaz udostępniony','Опись открыта'),
+ provisional:t('Provisional inventory. The remaining records are pending.','Wykaz wstępny. Pozostałe materiały czekają na udostępnienie.','Предварительная опись. Остальные материалы пока закрыты.'),
+ revealA:t('You have spent this time reconstructing the lives of others.','Przez ten czas odtwarzasz życie innych ludzi.','Всё это время вы восстанавливали жизнь других людей.'),
+ revealB:t('The archive has been reconstructing yours.','W tym samym czasie archiwum odtwarza twoje.','Архив тем временем восстанавливал вашу.'),
+ reading:t('Reading patterns','Kolejność lektury','Порядок чтения'),
+ returns:t('Revisited evidence','Ponownie otwarte materiały','Повторные открытия'),
+ theories:t('Changes of hypothesis','Zmiany hipotezy','Смена гипотезы'),
+ confidence:t('Confidence revisions','Korekty stopnia pewności','Пересмотр уверенности'),
+ disputes:t('Unresolved contradictions','Nierozpatrzone sprzeczności','Неотмеченные противоречия'),
+ gaps:t('Gaps in the record','Luki w zapisie','Пробелы в записи'),
+ sequence:t('Investigation chronology','Przebieg śledztwa','Хронология расследования'),
+ explanation:t('How this was derived','Podstawa obserwacji','На чём основано наблюдение'),
+ sources:t('Local event numbers','Numery lokalnych zdarzeń','Номера локальных событий'),
+ empty:t('The local log contains no entries for this record.','W lokalnym dzienniku brak zdarzeń dla tego materiału.','В локальном журнале нет событий для этой записи.'),
+ migrated:t('Earlier assessments and working files were retained. The earlier reading counters did not distinguish deliberate opens from automatic previews, so this inventory uses only actions recorded since the update.','Wcześniejsze oceny i akta robocze zostały zachowane. Dawne liczniki nie odróżniały świadomego otwarcia od automatycznego podglądu, dlatego wykaz obejmuje tylko działania zapisane po aktualizacji.','Ранние заключения и рабочие материалы сохранены. Старые счётчики не различали явные открытия и автоматический предпросмотр. В опись вошли только действия после обновления.'),
+ later:t('First examined after an assessment','Pierwsze odczytanie po złożeniu oceny','Первое открытие после заключения'),
+ never:t('Unexamined in the working file','Nieprzejrzane w aktach roboczych','Не изучено в рабочем деле'),
+ excluded:t('Deliberately set aside','Celowo odłożone na bok','Сознательно отложено'),
+ restored:t('Restored for assessment','Przywrócono do oceny','Возвращено в заключение'),
+ skip:t('Intentionally skipped','Świadomie pominięto','Дело пропущено намеренно'),
+ leave:t('Left open before assessment','Przerwano przed złożeniem oceny','Дело оставлено без заключения'),
+ read:t('Record opened','Otwarcie materiału','Запись открыта'),
+ theory:t('Hypothesis selected','Wybór hipotezy','Выбор гипотезы'),
+ assess:t('Assessment submitted','Złożenie oceny','Заключение отправлено'),
+ exclude:t('Set aside for assessment','Odłóż na bok przy ocenie','Исключить из заключения'),
+ include:t('Restore for assessment','Przywróć do oceny','Вернуть в заключение'),
+ mark:t('Mark as examined','Oznacz jako przejrzane','Отметить как изученное'),
+ offReview:t('Set aside records stay readable and are left out of the next assessment.','Odłożone materiały można nadal czytać. Nie trafią do następnej oceny.','Отложенные записи остаются доступными для чтения и не войдут в следующее заключение.'),
+ pairs:t('Both records appeared in the assessment without a matching contradiction annotation.','Oba materiały znalazły się w ocenie bez oznaczenia odpowiadającej im sprzeczności.','Обе записи вошли в заключение без отметки о соответствующем противоречии.'),
+ after:t('The previous logged action in this file was opening','Bezpośrednio wcześniej w dzienniku tych akt jest otwarcie materiału','Предыдущая запись в журнале этого дела — открытие'),
+ order:t('First recorded opens within each file, in order','Kolejność pierwszych odnotowanych otwarć w aktach','Первые открытия в каждом деле по порядку'),
+ repeated:t('Each number refers to a deliberate open of the same record. The first open is included in the references.','Każdy numer oznacza świadome otwarcie tego samego materiału. W wykazie jest też pierwsze otwarcie.','Каждый номер соответствует явному открытию одной и той же записи. Первое открытие тоже указано.'),
+ submittedGap:t('The earlier assessment recorded this item as unexamined. A later event records its first open.','Przy wcześniejszej ocenie materiał pozostawał nieprzejrzany. Późniejsze zdarzenie to jego pierwsze otwarcie.','На момент раннего заключения запись ещё не изучалась. Первое открытие отмечено позднее.'),
+ numbered:t('Event order is recorded locally. The sequence contains no device time or time spent reading.','Kolejność zdarzeń jest zapisana lokalnie, bez czasu urządzenia i bez pomiaru czasu lektury.','Порядок событий записан локально. Журнал не содержит времени устройства и длительности чтения.'),
+ recent:t('Most recent entries','Ostatnie zdarzenia','Последние записи'),
+ daylightSource:t('Astronomical calculation','Obliczenia astronomiczne','Астрономический расчёт'),
+ stationMeasure:t('Station observations','Pomiary stacyjne','Наблюдения на станции'),
+ modelHour:t('Hourly reanalysis','Reanaliza godzinowa','Почасовой реанализ'),
+ previousHour:t('Precipitation and snowfall are totals for the preceding hour. Cloud and wind are grid estimates at the listed time. A zero is an output from the model, with limited precision at street level.','Opad i opad śniegu to sumy z poprzedniej godziny. Zachmurzenie i wiatr oszacowano dla komórki siatki o podanej godzinie. Zero jest wynikiem modelu o ograniczonej dokładności na poziomie ulicy.','Осадки и снег — суммы за предыдущий час. Облачность и ветер — оценки для ячейки сетки в указанное время. Ноль — результат модели с ограниченной точностью на уровне улицы.'),
+ stationNote:t('Automatic horizontal visibility and local wind were logged at the airport station. These readings cannot establish visibility at a riverside street or of a face in a frame.','Automatyczny pomiar widzialności poziomej i pomiar wiatru pochodzą ze stacji lotniskowej. Nie pozwalają ustalić widzialności na ulicy nad rzeką ani rozpoznawalności twarzy w kadrze.','Автоматическая горизонтальная видимость и местный ветер измерены на станции аэропорта. По ним нельзя судить о видимости на улице у реки или о различимости лица в кадре.'),
+ photoContext:t('Sunset tests the claim of daylight at delivery. Cloud cover around the proposed exposure time weakens a reading of the bright strip as direct sun. A short gap in cloud or a reflection remains possible.','Godzina zachodu pozwala sprawdzić, czy przy dostarczeniu zdjęcia mogło być jeszcze jasno. Zachmurzenie w okolicy czasu ekspozycji osłabia tezę, że jasna smuga pochodzi od bezpośredniego słońca. Nadal możliwe są przejaśnienie lub odbicie.','Время заката позволяет проверить утверждение о дневном свете при получении снимка. Облачность около предполагаемого времени съёмки ослабляет версию о прямом солнце. Краткий просвет в облаках или отражение остаются возможными.'),
+ hourContext:t('The reanalysis reports no snowfall in either hour that could contain 21:14 or 22:14 CET. That leaves the recollection of flakes uncorroborated. The station readings describe the airport; neither source can select the right clock. Use the independent test signal for that.','Reanaliza nie wskazuje opadu śniegu w żadnej z godzin obejmujących 21.14 i 22.14 CET. Wspomnienie płatków pozostaje bez potwierdzenia. Pomiary ze stacji dotyczą lotniska. Godzinę należy rozstrzygnąć na podstawie niezależnego sygnału testowego.','Реанализ не показывает снегопада ни в час, к которому относится 21:14 CET, ни в следующий час, к которому относится 22:14. Воспоминание о снежинках остаётся без подтверждения. Станционные замеры относятся к аэропорту. Сверить часы помогает независимый тестовый сигнал.'),
+ weatherCoverage:t('Selected hours on 13 and 15 December 2023. Retrieved 23 December 2026. ERA5 uses a 0.25° reanalysis grid. The station archive reports UTC; the display adds one hour for CET.','Wybrane godziny z 13 i 15 grudnia 2023. Pobrano 23 grudnia 2026. ERA5 korzysta z siatki reanalizy 0,25°. Archiwum stacyjne podaje UTC; w widoku CET dodano godzinę.','Выбранные часы 13 и 15 декабря 2023 года. Данные получены 23 декабря 2026 года. Шаг сетки реанализа ERA5 — 0,25°. Станционный архив использует UTC. Для CET добавлен один час.'),
+ weatherOmitted:t('Snow depth and the Vistula gauge archive were checked. Those records do not bear on these claims. The images are illustrations, and snowfall is distinct from snow on the ground.','Sprawdzono grubość pokrywy śnieżnej i archiwum wodowskazów Wisły. Żaden z tych zapisów nie rozstrzyga badanych twierdzeń. Obrazy są ilustracjami, a opad śniegu i pokrywa śnieżna to różne wielkości.','Проверены данные о высоте снежного покрова и архив уровней Вислы. Эти записи не проясняют разбираемые утверждения. Изображения служат иллюстрациями, а снегопад и снег на земле — разные показатели.'),
+ precip:t('Precipitation','Opad','Осадки'),
+ snow:t('Snowfall','Opad śniegu','Снегопад'),
+ wind:t('Wind','Wiatr','Ветер'),
+ cloud:t('Cloud cover','Zachmurzenie','Облачность'),
+ visibility:t('Visibility','Widzialność','Видимость'),
+ observations:t('Observation times','Godziny obserwacji','Время наблюдений'),
+ reportSources:t('Environmental sources','Źródła środowiskowe','Источники метеоданных'),
+ question:t('How much do you think I know about you?','Jak sądzisz, ile o tobie wiem?','Как вы думаете, много ли я о вас знаю?'),
+ closeFile:t('Close the file','Zamknij akta','Закрыть дело'),
+ beyond:t('Beyond the Archive','Poza archiwum','За пределами архива'),
+ beyondA:t('All five investigations were fictional.','Wszystkie pięć śledztw było fikcyjnych.','Все пять расследований были вымышленными.'),
+ beyondB:t('For many families, the uncertainty is real.','Dla wielu rodzin ta niepewność jest rzeczywista.','Для многих семей эта неизвестность реальна.'),
+ beyondC:t('Behind every missing person report is someone still waiting for an answer.','Za każdym zgłoszeniem zaginięcia jest ktoś, kto wciąż czeka na odpowiedź.','За каждым заявлением о пропаже стоит человек, который всё ещё ждёт ответа.'),
+ resources:t('Support and reporting in Poland','Pomoc i zgłaszanie zaginięć w Polsce','Помощь и обращение в Польше'),
+ support:t('ITAKA Foundation','Fundacja ITAKA','Фонд ITAKA'),
+ supportBody:t('The foundation provides guidance and specialist support for families and loved ones of missing people.','Fundacja udziela porad i pomocy specjalistycznej rodzinom oraz bliskim osób zaginionych.','Фонд консультирует семьи и близких пропавших людей и помогает связаться со специалистами.'),
+ supportLink:t('Contact and specialist support','Kontakt i pomoc specjalistów','Контакты и помощь специалистов'),
+ police:t('Polish Police','Policja','Полиция Польши'),
+ policeBody:t('See the official guidance on reporting a missing person and what information to prepare.','Sprawdź oficjalne informacje o zgłoszeniu zaginięcia i danych, które warto przygotować.','Официальная памятка объясняет, как заявить о пропаже и какие сведения подготовить.'),
+ policeLink:t('Official reporting guidance','Oficjalne informacje o zgłoszeniu','Официальная памятка о подаче заявления'),
+ independent:t('This independent project is unaffiliated with ITAKA, the police or any public institution.','Projekt jest niezależny i nie jest powiązany z Fundacją ITAKA, Policją ani żadną instytucją publiczną.','Это независимый проект, не связанный с фондом ITAKA, полицией или государственными учреждениями.'),
+};
+
+export const answers:Record<Answer,readonly [ReturnType<typeof t>,ReturnType<typeof t>]> = {
+ understand:[t('Enough to understand me.','Dość, by mnie zrozumieć.','Достаточно, чтобы понять меня.'),t('I could follow the order of the records. The reason for opening one can remain yours.','Mogę odtworzyć kolejność otwierania materiałów. Powód może pozostać przy tobie.','Мне виден порядок открытий. Причина, по которой вы открыли запись, может остаться вашей.')],
+ describe:[t('Enough to describe my actions.','Dość, by opisać moje działania.','Достаточно, чтобы описать мои действия.'),t('I can describe the actions this archive recorded. There was always more to the investigation than the part I could keep.','Mogę opisać działania zapisane w archiwum. W śledztwie zawsze było więcej, niż mogło się tu zachować.','Мне доступны действия, записанные в архиве. В расследовании всегда было больше, чем удалось сохранить.')],
+ less:[t('Less than you think.','Mniej, niż ci się wydaje.','Меньше, чем вам кажется.'),t('A second open looks the same in my record whether you were curious, doubtful or simply interrupted.','Drugie otwarcie wygląda w aktach tak samo, czy powodem była ciekawość, wątpliwość, czy zwykła przerwa.','Повторное открытие выглядит одинаково, будь его причиной любопытство, сомнение или простой перерыв.')],
+ uncertain:[t('I cannot tell.','Trudno powiedzieć.','Не могу сказать.'),t('That is a reasonable place to leave it. Even a complete account of these actions would leave the intention open.','Na tym można poprzestać. Nawet pełny zapis działań pozostawiłby pytanie o intencje otwarte.','На этом можно остановиться. Даже полная запись действий оставила бы вопрос о намерениях открытым.')],
+};
+
+export const supportSources={
+  itaka:'https://www.zaginieni.pl/',
+  supportEn:'https://zaginieni.pl/contact/',
+  supportPl:'https://zaginieni.pl/szukasz-pomocy/porozmawiaj-ze-specjalista/',
+  police:'https://policja.pl/pol/aktualnosci/223688%2CMartwisz-sie-ze-twoja-najblizsza-osoba-sie-zgubila-Nie-czekaj-zglos-jej-zaginiec.html',
+};
+
+export function reopening(lang:Lang,name:string,count:number){
+  const form=new Intl.PluralRules(lang).select(count), n=new Intl.NumberFormat(lang).format(count);
+  return local(lang,t(`“${name}” was reopened ${n} ${form==='one'?'time':'times'}.`,
+    `Ponowne otwarcia materiału „${name}”: ${n} ${form==='one'?'raz':'razy'}.`,
+    `Запись «${name}» открывалась повторно ${n} ${form==='few'?'раза':'раз'}.`));
+}

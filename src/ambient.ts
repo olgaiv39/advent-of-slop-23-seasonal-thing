@@ -1,6 +1,8 @@
 export class Atmosphere {
   private audio:AudioContext|null=null;
   private gain:GainNode|null=null;
+  private filter:BiquadFilterNode|null=null;
+  private scene:'archive'|'late'|'quiet'='archive';
   volume=.32;
   active=false;
   async toggle(){
@@ -15,12 +17,20 @@ export class Atmosphere {
       wind.connect(low);low.connect(master);wind.start();
       tone.type='sine';tone.frequency.value=53;quiet.gain.value=.012;tone.connect(quiet);quiet.connect(master);tone.start();
       swell.frequency.value=.11;depth.gain.value=68;swell.connect(depth);depth.connect(low.frequency);swell.start();
-      this.audio=ctx;this.gain=master;
+      this.audio=ctx;this.gain=master;this.filter=low;
     }
     await this.audio.resume();
     this.active=!this.active;this.setVolume(this.volume);
   }
-  setVolume(v:number){this.volume=v;if(this.audio&&this.gain)this.gain.gain.setTargetAtTime(this.active?v:0,this.audio.currentTime,.18);}
+  setScene(scene:'archive'|'late'|'quiet'){
+    this.scene=scene;
+    if(this.audio&&this.filter)this.filter.frequency.setTargetAtTime(scene==='late'?224:300,this.audio.currentTime,.6);
+    this.setVolume(this.volume);
+  }
+  setVolume(v:number){
+    this.volume=v;
+    if(this.audio&&this.gain)this.gain.gain.setTargetAtTime(this.active&&this.scene!=='quiet'?v:0,this.audio.currentTime,.18);
+  }
 }
 export class Snow {
   private frame=0;

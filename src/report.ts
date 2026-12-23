@@ -2,6 +2,8 @@ import type { File } from './cases';
 import type { Progress } from './engine';
 import { labels, local } from './i18n';
 import type { Lang,Word } from './i18n';
+import { editorial } from './editorial';
+import { caseWeather } from './environment';
 export function reportCanvas(f:File,p:Progress,lang:Lang){
   const summary=p.report;if(!summary)return null;
   const c=document.createElement('canvas');c.width=1200;c.height=1000;
@@ -12,6 +14,10 @@ export function reportCanvas(f:File,p:Progress,lang:Lang){
   g.fillStyle=shaded;g.font='600 20px monospace';g.fillText(w('fiction').toUpperCase(),65,58);
   g.font='54px Georgia';g.fillText(local(lang,f.title),65,135,1070);
   g.font='18px monospace';g.fillText(f.date+'  /  '+w('report'),65,174);
+  if(summary.context&&caseWeather[f.id]){
+    g.textAlign='right';g.font='17px system-ui';
+    g.fillText(`${local(lang,editorial.reportSources)} · ERA5 / IMGW`,1135,174,525);g.textAlign='left';
+  }
   g.fillStyle=accent;g.font='bold 34px Georgia';g.fillText(w(summary.judgment),65,265);
   const row=(heading:string,body:string,y:number)=>{
     g.font='700 18px system-ui';g.fillStyle=accent;g.fillText(heading,65,y);
@@ -23,7 +29,9 @@ export function reportCanvas(f:File,p:Progress,lang:Lang){
   const h=f.hypotheses.find(h=>h.id===summary.hypothesis)!;
   let y=row(w('hypothesis'),local(lang,h.title),315);
   y=row(w('initial')+'  →  '+w('final'),w(p.initial??summary.confidence)+'  →  '+w(summary.confidence),y);
-  y=row(w('coverage'),f.evidence.filter(e=>summary.considered.includes(e.id)).map(e=>title(e.id)).join('  ·  ')||'—',y);
+  const considered=f.evidence.filter(e=>summary.considered.includes(e.id)).map(e=>title(e.id)).join('  ·  ')||'—';
+  const excluded=summary.excluded?.length?` · ${local(lang,editorial.excluded)} — ${summary.excluded.map(title).join(' · ')}`:'';
+  y=row(w('coverage'),considered+excluded,y);
   const links=f.relations.filter(l=>summary.links.includes(l.id));
   y=row(w('recognised'),[...links.map(l=>local(lang,l.detail)),...summary.contradictions.map(title)].join('  ·  ')||'—',y);
   y=row(w('missing'),local(lang,f.missing),y);

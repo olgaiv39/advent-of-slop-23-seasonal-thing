@@ -29,3 +29,7 @@ pnpm test
 ```
 
 Serve the production files and run `node tests/browser.cjs` with Playwright available and `PLAY_URL` set to the served URL. The Pages workflow builds on pushes to `main`.
+
+## Docker
+
+Run `docker compose up --build` to serve the production build locally. See the [Docker guide](docs/docker.md) for the port, development and validation commands.

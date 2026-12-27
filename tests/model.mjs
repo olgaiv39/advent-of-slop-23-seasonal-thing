@@ -2,7 +2,8 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 import { registerArchiveTests } from './archive-regressions.mjs';
-const vite=await createServer({server:{middlewareMode:true,ws:false,watch:null},appType:'custom'});
+// Keep informational Vite output out of the TAP stream on older local Node versions.
+const vite=await createServer({logLevel:'warn',server:{middlewareMode:true,ws:false,watch:null},appType:'custom'});
 after(()=>vite.close());
 const {cases,groundTruth}=await vite.ssrLoadModule('/src/cases.ts');
 const e=await vite.ssrLoadModule('/src/engine.ts');

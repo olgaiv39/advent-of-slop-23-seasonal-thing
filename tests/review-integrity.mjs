@@ -60,8 +60,10 @@ export async function registerReviewTests(vite){
   assert.equal(e.reviewStage(restore(a)),'hidden');
   p.skipped=true;a.events.unshift(['skip',coat.id]);a.events.pop();
   e.event(a,['assess',coat.id,null,[]]);
-  assert.equal(restore(a).progress.coat.skipped,false);
-  assert.equal(e.reviewStage(restore(a)),'hidden');
+  const recovered=restore(a);
+  assert.equal(recovered.progress.coat.skipped,false);
+  assert.equal(e.reviewStage(recovered),'hidden');
+  assert.equal(e.reviewStage(restore(recovered)),'hidden');
  });
  test('a report cannot list a required record missing while crediting its supporting relationship',()=>{
   const a=a0();

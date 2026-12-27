@@ -215,12 +215,11 @@ export function decodeArchive(raw:string):DecodedArchive{
     const assessed=submissions.has(f.id);
     if(p.skipped&&!skipped.has(f.id)&&(!a.migrated||assessed)){p.skipped=false;issue(true);}
     if(!r)continue;
-    const excluded=r.excluded;
-    if(excluded===undefined&&!assessed)continue; // v1 did not log submissions.
+    const excluded=r.excluded, previouslyUnverified=object(saved)&&saved.reportVerified===false;
+    if(excluded===undefined&&!assessed&&!previouslyUnverified)continue; // v1 did not log submissions.
     const action=submission?.event;
     const disputes=f.relations.filter(l=>l.type==='contradicts'&&r.considered.includes(l.a)&&r.considered.includes(l.b)&&
       !r.links.includes(l.id)&&!r.contradictions.includes(l.a)&&!r.contradictions.includes(l.b));
-    const previouslyUnverified=object(saved)&&saved.reportVerified===false;
     const supported=!previouslyUnverified&&excluded!==undefined&&action&&
       (submission.theory===undefined||submission.theory===r.hypothesis)&&
       (submission.confidence===undefined||submission.confidence===r.confidence)&&

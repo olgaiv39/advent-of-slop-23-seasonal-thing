@@ -1,9 +1,10 @@
-import { test, after } from 'node:test';
+import { test, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 import { registerArchiveTests } from './archive-regressions.mjs';
 import { registerReviewTests } from './review-integrity.mjs';
 // Keep informational Vite output out of the TAP stream on older local Node versions.
+describe('Day 23 archive model', async () => {
 const vite=await createServer({logLevel:'warn',server:{middlewareMode:true,ws:false,watch:null},appType:'custom'});
 after(()=>vite.close());
 const {cases,groundTruth}=await vite.ssrLoadModule('/src/cases.ts');
@@ -155,3 +156,4 @@ test('the weather record separates gridded estimates, station instruments and as
 
 await registerArchiveTests(vite);
 await registerReviewTests(vite);
+});

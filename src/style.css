@@ -310,3 +310,7 @@ dialog .toolbar{margin-top:18px}
 }
 @media(max-width:400px){.top-actions{gap:5px}.top-actions>a{font-size:.63rem}.case-row .tag{font-size:.52rem}.case-row h2{font-size:1.24rem}.case-row{gap:7px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.archive-storage { width:min(calc(100% - 2rem), 72rem); margin-inline:auto; }
+.archive-storage [role="status"] { margin:0; color:var(--ink); }
+.archive-storage [role="status"]:not(:empty) { padding-block:.55rem; }
+.archive-storage [data-storage-actions]:not(:empty) { padding-bottom:.5rem; }

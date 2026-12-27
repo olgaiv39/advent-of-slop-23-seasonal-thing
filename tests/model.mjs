@@ -1,7 +1,8 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
-const vite=await createServer({server:{middlewareMode:true,watch:null},appType:'custom'});
+import { registerArchiveTests } from './archive-regressions.mjs';
+const vite=await createServer({server:{middlewareMode:true,ws:false,watch:null},appType:'custom'});
 after(()=>vite.close());
 const {cases,groundTruth}=await vite.ssrLoadModule('/src/cases.ts');
 const e=await vite.ssrLoadModule('/src/engine.ts');
@@ -149,3 +150,5 @@ test('the weather record separates gridded estimates, station instruments and as
   assert.deepEqual(window.station.map(s=>e.stamp(e.asMinutes(s.utc)+60)),window.model.map(m=>m.cet));
  }
 });
+
+await registerArchiveTests(vite);

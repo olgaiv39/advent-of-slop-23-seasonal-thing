@@ -26,12 +26,18 @@ const x=(longitude:number)=>510+(longitude-21.02)*3450;
 const y=(latitude:number)=>354-(latitude-52.254)*4410;
 const paths=(coords:readonly (readonly [number,number])[])=>coords.map(([lon,lat])=>`${x(lon)},${y(lat)}`).join(' ');
 const offset=[[-19,15],[0,21],[14,2],[-2,-16],[-16,-12],[24,14]] as const;
-export type View={zoom:number;x:number;y:number;uncertain:boolean;travel:boolean;through:number};
-export const initialMap=():View=>({zoom:1,x:0,y:0,uncertain:true,travel:false,through:1440});
+export type View={zoom:number;x:number;y:number;uncertain:boolean;travel:boolean;through:number|null};
+export const initialMap=():View=>({zoom:1,x:0,y:0,uncertain:true,travel:false,through:null});
+export function mapRange(file:File){
+ const timed=file.evidence.filter(e=>e.time!==undefined);
+ const min=Math.min(0,...timed.map(e=>evidenceTime(e,e.clock?{[e.clock]:-180}:{})!));
+ const last=Math.max(1440,...timed.map(e=>evidenceTime(e,e.clock?{[e.clock]:180}:{})!));
+ return {min,all:last+1};
+}
 export function mapSvg(lang:Lang,map:View,file?:File,progress?:Progress){
  const l=(k:keyof typeof labels)=>local(lang,labels[k]);
  const records=file&&progress?file.evidence.map((e,i)=>({e,i,time:evidenceTime(e,progress.offsets)}))
-   .filter(({e,time})=>(map.uncertain||['confirmed','corroborated'].includes(e.status))&&(time===null?map.through===1440:time<=map.through)):[];
+   .filter(({e,time})=>(map.uncertain||['confirmed','corroborated'].includes(e.status))&&(time===null?map.through===null:Number.isFinite(time)&&(map.through===null||time<=map.through))):[];
  const base=(Object.entries(districts) as [District,(typeof districts)[District]][]).map(([id,d])=>{
    const dx=id==='city'?-38:id==='powisle'?12:0;
    const dy=id==='powisle'?5:-18;

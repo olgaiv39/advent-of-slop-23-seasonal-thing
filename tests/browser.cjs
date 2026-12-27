@@ -261,6 +261,37 @@ const tours=[
     }
     await q.close();
   }
+  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+    const mobile=viewport.width<500;
+    const q=await browser.newPage({viewport,isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce'});watch(q);
+    await q.goto(url);
+    await visible(q,'.opening h1');
+    for(const lang of ['en','pl','ru']){
+      await act(q,'lang',lang).click();
+      const layout=await q.locator('.opening').evaluate(opening=>{
+        const status=opening.querySelector(':scope > #archive-storage');
+        const heading=opening.querySelector('h1');
+        const height=status.getBoundingClientRect().height;
+        const headingTop=()=>heading.getBoundingClientRect().top-opening.getBoundingClientRect().top;
+        const actual=headingTop();
+        const next=status.nextSibling;
+        const previousRows=opening.style.gridTemplateRows;
+
+        // Compare with the original three in-flow items in this same viewport.
+        status.remove();
+        opening.style.gridTemplateRows='auto 1fr auto';
+        try{return {height,actual,original:headingTop()};}
+        finally{
+          opening.style.gridTemplateRows=previousRows;
+          opening.insertBefore(status,next);
+        }
+      });
+      const description=`${viewport.width}×${viewport.height} ${lang}`;
+      assert.equal(layout.height,0,`Empty archive status occupies space at ${description}`);
+      assert(Math.abs(layout.actual-layout.original)<1,`Opening heading shifted at ${description}: ${JSON.stringify(layout)}`);
+    }
+    await q.close();
+  }
   await archiveJourney(browser,url,watch);
   assert.deepEqual(errors,[]);
   console.log('Chromium passed all five cases, source-backed behaviour, reveal milestones and skips, the documentary epilogue, all three locales, reload and reset, audio, PNG exports, Advent sharing and five viewports.');

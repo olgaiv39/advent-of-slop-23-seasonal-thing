@@ -44,7 +44,7 @@ img{display:block;max-width:100%}
 .tag.disputed,.tag.skipped{color:#e1aca0;border-color:#ab6e6370;background:#9d56492e}
 .tag.confirmed,.tag.corroborated,.tag.finished{color:#b4d7ca;border-color:#75a8996b}
 .tag.inferred,.tag.working{color:#f0d7a8;border-color:#b89a626c}
-.opening{min-height:100svh;isolation:isolate;position:relative;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;background:#101822 var(--river-art) center center/cover no-repeat}
+.opening{min-height:100svh;isolation:isolate;position:relative;display:grid;grid-template-rows:auto auto 1fr auto;overflow:hidden;background:#101822 var(--river-art) center center/cover no-repeat}
 .opening-film,.opening>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
 .opening-film{background:linear-gradient(90deg,rgba(8,13,20,.89),rgba(8,14,21,.58) 47%,rgba(9,16,24,.03) 78%),linear-gradient(0deg,#0d151cd7,transparent 23%,transparent 77%,#0d151c9e)}
 .topbar-home{background:transparent}

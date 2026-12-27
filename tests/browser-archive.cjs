@@ -18,7 +18,8 @@ module.exports=async function archiveJourney(browser,url,watch){
   const c=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1280,height:800},
    isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce'});
   await c.addInitScript(({seed,fail,current})=>{
-   // Seed once per disposable context. The session flag survives reload in this page.
+   if(!/^https?:$/.test(location.protocol))return;
+   // Seed once in each disposable fixture page. The session flag survives reload.
    if(seed&&!sessionStorage.getItem('fixture-seeded')){
     for(const [key,value] of Object.entries(seed))localStorage.setItem(key,value);
     sessionStorage.setItem('fixture-seeded','true');
@@ -39,6 +40,7 @@ module.exports=async function archiveJourney(browser,url,watch){
  async function page(c,hash=board){
   const p=await c.newPage();watch(p);await p.goto(url+hash);return p;
  }
+ let modern;
  let c=await context({seed:{[legacy]:legacyData},mobile:true});
  try{
   const p=await page(c);assert.equal(await note(p).inputValue(),'Synthetic legacy note');
@@ -56,7 +58,8 @@ module.exports=async function archiveJourney(browser,url,watch){
   assert.deepEqual(JSON.parse(await read(p)).progress.coat.report,historical);
   await act(p,'submit').tap();await p.locator('.assessment').waitFor();
   assert.match(await p.locator('.assessment').textContent(),/Last submitted assessment/);
-  assert.equal(JSON.parse(await read(p)).progress.coat.report.confidence,'moderate');
+  modern=JSON.parse(await read(p));
+  assert.equal(modern.progress.coat.report.confidence,'moderate');
  }finally{await c.close();}
 
  const malformed=JSON.parse(data({coat:{note:'Synthetic retained note',pins:['photo.image'],report:{hypothesis:'unknown'}},hour:{offsets:{camera:180}}}));
@@ -87,6 +90,14 @@ module.exports=async function archiveJourney(browser,url,watch){
   await p.evaluate(()=>{location.hash='#beyond';});await p.locator('.documentary .support-resources').waitFor();
  }finally{await c.close();}
 
+ modern.events.push(['assess','coat',null,[]]);
+ c=await context({seed:{[current]:JSON.stringify(modern)}});
+ try{
+  const p=await page(c,'#case/coat/report');
+  await status(p,'recovery');await p.locator('.assessment').waitFor();
+  assert.match(await p.locator('.assessment').textContent(),/submission could not be verified and does not complete this file/);
+ }finally{await c.close();}
+
  const original=data({coat:{note:'Synthetic saved note'}});
  c=await context({seed:{[current]:original},fail:{getItem:true}});
  try{
@@ -114,6 +125,19 @@ module.exports=async function archiveJourney(browser,url,watch){
   await p.evaluate(()=>{window.archiveFixtureFailures.removeItem=false;});
   await act(p,'delete').filter({hasText:'Retry deletion'}).click();await act(p,'yes').click();
   await status(p,'deleted');assert.equal(await read(p),null);
+ }finally{await c.close();}
+
+ c=await context();
+ try{
+  const left=await page(c,'#methods');
+  await left.evaluate(key=>localStorage.setItem(key,'{'),current);
+  await left.reload();await status(left,'recovery');
+  const writer=await page(c,'#methods');
+  await act(left,'storage-replace').click();
+  await writer.evaluate(({key,value})=>localStorage.setItem(key,value),{key:current,value:original});
+  await status(left,'external');
+  await act(left,'yes').click();
+  assert.equal(await read(writer),original);
  }finally{await c.close();}
 
  c=await context();

@@ -25,5 +25,7 @@ export const archiveCopy={
   legacyReport:t('Historical assessment from the earlier archive format. Its original reasoning cannot be verified from the action log.','Ocena historyczna ze starszego formatu archiwum. Dziennik działań nie pozwala potwierdzić jej pierwotnego uzasadnienia.','Историческая оценка из старого формата архива. Журнал действий не позволяет подтвердить её исходное обоснование.'),
   orderReview:t('Recovered order. Check the records and edit, sort or reset the timeline before submitting.','Odzyskana kolejność. Sprawdź materiały i zmień, posortuj lub zresetuj oś czasu przed złożeniem oceny.','Порядок восстановлен. Проверьте записи и измените, отсортируйте или сбросьте шкалу времени перед отправкой оценки.'),
   gaps:t('The action history is incomplete. Observations that need a complete record are omitted.','Historia działań jest niepełna. Pominięto obserwacje wymagające pełnego zapisu.','История действий неполна. Наблюдения, которым нужна полная запись, опущены.'),
+  unverifiedExport:t('Historical assessment · Submission unverified','Ocena historyczna · Brak potwierdzenia złożenia','Историческая оценка · Отправка не подтверждена'),
+  firstRecentSources:t('Showing the first and most recent references.','Wyświetlono pierwszy i najnowsze odnośniki.','Показаны первая и самые недавние ссылки.'),
   recentSources:t('Showing the most recent references.','Wyświetlono najnowsze odnośniki.','Показаны самые недавние ссылки.'),
 };

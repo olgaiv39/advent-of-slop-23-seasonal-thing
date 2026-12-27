@@ -191,7 +191,7 @@ function report(f:File,p:Progress){
  ];
  const snapshot=p.reportVerified===false?'unverified':r.excluded===undefined?'legacyReport':'snapshot';
  return `<article class="document assessment">${tag('inference')}<p class="panel-note">${l(archiveCopy[snapshot])}</p><h2>${w(r.judgment)}</h2><p class="lead">${w(r.judgment==='grounded'?'reportGrounded':r.judgment==='partial'?'reportPartial':'reportUnsupported')}</p>
- <dl class="facts"><dt>${w('hypothesis')}</dt><dd>${l(h.title)}</dd><dt>${w('initial')}</dt><dd>${w(p.initial??r.confidence)}</dd><dt>${w('final')}</dt><dd>${w(r.confidence)}</dd>
+ <dl class="facts"><dt>${w('hypothesis')}</dt><dd>${l(h.title)}</dd><dt>${w('initial')}</dt><dd>${p.initial?w(p.initial):'—'}</dd><dt>${w('final')}</dt><dd>${w(r.confidence)}</dd>
  <dt>${w('coverage')}</dt><dd>${r.coverage}/${f.evidence.length} · ${f.evidence.filter(e=>r.considered.includes(e.id)).map(e=>l(e.title)).join(' · ')}</dd><dt>${w('dependencies')}</dt><dd>${r.important}/${h.requires.length}</dd>
  <dt>${w('unsupportedNotes')}</dt><dd>${r.unsupported}</dd></dl>
  ${r.excluded?.length?`<h3>${edit('excluded')}</h3><p>${f.evidence.filter(e=>r.excluded?.includes(e.id)).map(e=>l(e.title)).join(' · ')}</p>`:''}

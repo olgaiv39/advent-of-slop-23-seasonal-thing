@@ -29,6 +29,7 @@ function decodeReport(f:File,value:unknown,legacy:boolean):Outcome|null{
   if(!legacy&&(!distinctIds(excluded,id=>evidenceId(f,id)&&!considered.some(record=>record===id))||
     h.requires.some(id=>!missing.includes(id)&&!considered.includes(id))))return null;
   if(!distinctIds(links,id=>f.relations.some(r=>r.id===id&&(legacy||considered.includes(r.a)&&considered.includes(r.b)))))return null;
+  if(f.relations.some(r=>r.type==='supports'&&links.includes(r.id)&&(missing.includes(r.a)||missing.includes(r.b))))return null;
   if(legacy&&h.requires.some(id=>!missing.includes(id)&&!considered.includes(id)&&
     !f.relations.some(r=>r.type==='supports'&&links.includes(r.id)&&(r.a===id||r.b===id))))return null;
   if((!f.clocks&&!alignment)||(!legacy&&alignment&&f.clocks?.some(clock=>!considered.includes(clock.anchor)))||
@@ -127,21 +128,30 @@ function decodeProgress(f:File,input:unknown,legacy:boolean,issue:(material?:boo
   return p;
 }
 
-function readEvents(value:unknown, gaps:Set<string>,issue:(material?:boolean)=>void):ArchiveEvent[]{
-  if(value===undefined)return [];
+type Submission={event:Extract<ArchiveEvent,['assess',...unknown[]]>;theory:string|boolean|undefined;confidence:string|boolean|undefined};
+
+function readEvents(value:unknown,gaps:Set<string>,issue:(material?:boolean)=>void){
+  const events:ArchiveEvent[]=[], submissions=new Map<string,Submission|null>(), skipped=new Set<string>();
+  const result={events,submissions,skipped};
+  if(value===undefined)return result;
   if(!Array.isArray(value)){
-    cases.forEach(f=>gaps.add(f.id));issue(true);return [];
+    cases.forEach(f=>gaps.add(f.id));issue(true);return result;
   }
-  const events:ArchiveEvent[]=[];
-  const transitions=new Map<string,string|boolean>(), read=new Set<string>();
+  const transitions=new Map<string,string|boolean>(), examined=new Set<string>();
   for(const tuple of value){
     const event=decodeEvent(tuple);
+    // A later attempted submission supersedes an earlier one, even if its tuple is damaged.
+    if(Array.isArray(tuple)&&tuple[0]==='assess'&&cases.some(f=>f.id===tuple[1])){
+      submissions.set(tuple[1],null);skipped.delete(tuple[1]);
+    }
     if(event){
       const [tag,id,from,next]=event;
-      if(tag==='read')read.add(event[2]);
-      if(event[0]==='assess'&&event[2].some(id=>read.has(id))){
-        gaps.add(id);issue(true);continue;
+      if(event[0]==='read'||event[0]==='exclude')examined.add(event[2]);
+      if(event[0]==='assess'){
+        if(event[2].some(id=>examined.has(id))){gaps.add(id);issue(true);continue;}
+        submissions.set(id,{event,theory:transitions.get(`theory:${id}`),confidence:transitions.get(`confidence:${id}`)});
       }
+      if(tag==='skip')skipped.add(id);
       if(tag==='theory'||tag==='confidence'||tag==='exclude'){
         const key=tag==='exclude'?`${tag}:${from}`:`${tag}:${id}`;
         const previous=transitions.get(key);
@@ -158,7 +168,7 @@ function readEvents(value:unknown, gaps:Set<string>,issue:(material?:boolean)=>v
       issue(true);
     }
   }
-  return events;
+  return result;
 }
 
 export function decodeArchive(raw:string):DecodedArchive{
@@ -193,27 +203,33 @@ export function decodeArchive(raw:string):DecodedArchive{
     if(input.events===undefined&&Object.values(a.progress).some(p=>Object.keys(p.opened).length||p.hypothesis||p.report||p.skipped)){
       cases.forEach(f=>gaps.add(f.id));issue(true);
     }
-    a.events=readEvents(input.events,gaps,issue);
   }
+  const {events,submissions,skipped}=readEvents(legacy?undefined:input.events,gaps,issue);
+  a.events=events;
   if(gaps.size)a.observationGaps=cases.filter(f=>gaps.has(f.id)).map(f=>f.id);
 
-  const skipped=new Set(a.events.flatMap(event=>event[0]==='skip'?[event[1]]:[]));
-  const latest=new Map<string,Extract<ArchiveEvent,['assess',...unknown[]]>>();
-  for(const event of a.events)if(event[0]==='assess')latest.set(event[1],event);
+  const progress=object(input.progress)?input.progress:{};
   for(const f of cases){
     const p=a.progress[f.id]!, r=p.report;
-    if(p.skipped&&!a.migrated&&!skipped.has(f.id)){p.skipped=false;issue(true);}
-    if(!r||r.excluded===undefined)continue; // v1 did not log submissions.
-    const action=latest.get(f.id);
+    const saved=progress[f.id], submission=submissions.get(f.id);
+    const assessed=submissions.has(f.id);
+    if(p.skipped&&!skipped.has(f.id)&&(!a.migrated||assessed)){p.skipped=false;issue(true);}
+    if(!r)continue;
+    const excluded=r.excluded;
+    if(excluded===undefined&&!assessed)continue; // v1 did not log submissions.
+    const action=submission?.event;
     const disputes=f.relations.filter(l=>l.type==='contradicts'&&r.considered.includes(l.a)&&r.considered.includes(l.b)&&
       !r.links.includes(l.id)&&!r.contradictions.includes(l.a)&&!r.contradictions.includes(l.b));
-    const supported=action&&action[2].every(id=>!r.considered.includes(id)&&!r.excluded!.includes(id))&&
-      action[2].length+r.considered.length+r.excluded.length===f.evidence.length&&
+    const previouslyUnverified=object(saved)&&saved.reportVerified===false;
+    const supported=!previouslyUnverified&&excluded!==undefined&&action&&
+      (submission.theory===undefined||submission.theory===r.hypothesis)&&
+      (submission.confidence===undefined||submission.confidence===r.confidence)&&
+      action[2].every(id=>!r.considered.includes(id)&&!excluded.includes(id))&&
+      action[2].length+r.considered.length+excluded.length===f.evidence.length&&
       action[3].length===disputes.length&&action[3].every(id=>disputes.some(d=>d.id===id));
     if(!supported){
       p.reportVerified=false;
-      const saved=object(input.progress)?input.progress[f.id]:undefined;
-      if(!object(saved)||saved.reportVerified!==false)issue(true);
+      if(!previouslyUnverified)issue(true);
     }
   }
   if(input.answer!==null&&input.answer!==undefined){

@@ -19,10 +19,10 @@ export function investigator(a:Archive,record?:string){
   const theory=(f:string,id:string)=>{const value=file(f)?.hypotheses.find(h=>h.id===id);return value?local(a.lang,value.title):'—';};
   const recordNum=(n:number)=>String(n).padStart(2,'0');
   const firstRef=(id:string)=>reads.get(id)?.[0]??0;
-  const sources=(refs:number[],detail='')=>refs.length?`<details class="trace-source"><summary>${w('explanation')}</summary>${detail?`<p>${detail}</p>`:''}<p class="eyebrow">${w('sources')}</p><ol class="trace-references">${refs.slice(-24).map(n=>{
+  const sources=(refs:number[],detail='')=>refs.length?`<details class="trace-source"><summary>${w('explanation')}</summary>${detail?`<p>${detail}</p>`:''}<p class="eyebrow">${w('sources')}</p><ol class="trace-references">${(refs.length>24?[refs[0]!,...refs.slice(-23)]:refs).map(n=>{
     const source=entries[n-1];
     return source?`<li><span class="mono">#${n}</span> · ${eventName(source.event)}</li>`:'';
-  }).join('')}</ol>${refs.length>24?`<p>${local(a.lang,archiveCopy.recentSources)}</p>`:''}</details>`:'';
+  }).join('')}</ol>${refs.length>24?`<p>${local(a.lang,archiveCopy.firstRecentSources)}</p>`:''}</details>`:'';
   const row=(text:string,refs:number[]=[],detail='')=>`<li><p>${text}</p>${sources(refs,detail)}</li>`;
   const rows=(items:string[])=>items.length?`<ul class="trace-rows">${items.join('')}</ul>`:`<p class="trace-empty">${w('empty')}</p>`;
   const readings=()=>rows([...firsts.entries()].map(([id,items])=>{
@@ -47,8 +47,8 @@ export function investigator(a:Archive,record?:string){
       const p=a.progress[f.id]!;
       if(p.skipped){const record=entries.find(x=>x.event[0]==='skip'&&x.event[1]===f.id);if(record)return [row(`${w('skip')} · ${local(a.lang,f.title)}`,[record.number])];return [];}
       const excluded=p.excluded.flatMap(id=>{
-        const action=entries.findLast(x=>x.event[0]==='exclude'&&x.event[2]===id&&x.event[3]);
-        return action?row(`${w('excluded')} · <strong>${title(id)}</strong>`,[action.number]):[];
+        const action=entries.findLast(x=>x.event[0]==='exclude'&&x.event[1]===f.id&&x.event[2]===id);
+        return action?.event[0]==='exclude'&&action.event[3]?row(`${w('excluded')} · <strong>${title(id)}</strong>`,[action.number]):[];
       });
       const assessment=assessments.get(f.id);
       const unexamined=assessment?.event[0]==='assess'?assessment.event[2].filter(id=>!p.opened[id]&&!p.excluded.includes(id)):[];

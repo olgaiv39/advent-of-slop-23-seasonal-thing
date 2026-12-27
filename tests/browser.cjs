@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const {chromium}=require('playwright');
+const archiveJourney=require('./browser-archive.cjs');
 const url=process.env.PLAY_URL || 'http://127.0.0.1:4173/advent-of-slop-23-seasonal-thing/';
 const capture=process.env.CAPTURE==='1';
 const read=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('river-archive-v2')));
@@ -205,6 +206,7 @@ const tours=[
   await badge.getByText('Share',{exact:true}).click();
   assert(await badge.getByText(/Copy/).count()||await badge.getByText(/LinkedIn/).count());
   await p.evaluate(()=>localStorage.setItem('river-archive-v1','{}'));
+  await p.reload({waitUntil:'networkidle'});await visible(p,'.methods-page');
   await act(p,'delete').click();await act(p,'yes').click();await visible(p,'.opening');
   assert.deepEqual(await p.evaluate(()=>Object.keys(localStorage).filter(key=>key.startsWith('river-archive'))),[]);
   await p.close();
@@ -259,6 +261,7 @@ const tours=[
     }
     await q.close();
   }
+  await archiveJourney(browser,url,watch);
   assert.deepEqual(errors,[]);
   console.log('Chromium passed all five cases, source-backed behaviour, reveal milestones and skips, the documentary epilogue, all three locales, reload and reset, audio, PNG exports, Advent sharing and five viewports.');
  }finally{await browser.close();}

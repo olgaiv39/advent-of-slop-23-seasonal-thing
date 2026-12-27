@@ -1,3 +1,4 @@
+import { archiveCopy } from './archive-copy';
 import type { File } from './cases';
 import type { Progress } from './engine';
 import { labels, local } from './i18n';
@@ -19,6 +20,9 @@ export function reportCanvas(f:File,p:Progress,lang:Lang){
     g.fillText(`${local(lang,editorial.reportSources)} · ERA5 / IMGW`,1135,174,525);g.textAlign='left';
   }
   g.fillStyle=accent;g.font='bold 34px Georgia';g.fillText(w(summary.judgment),65,265);
+  if(p.reportVerified===false){
+    g.font='18px system-ui';g.fillText(local(lang,archiveCopy.unverifiedExport),65,293,1070);
+  }
   const row=(heading:string,body:string,y:number)=>{
     g.font='700 18px system-ui';g.fillStyle=accent;g.fillText(heading,65,y);
     g.font='21px system-ui';g.fillStyle=dark;let line='', yy=y+32;
@@ -28,7 +32,7 @@ export function reportCanvas(f:File,p:Progress,lang:Lang){
   };
   const h=f.hypotheses.find(h=>h.id===summary.hypothesis)!;
   let y=row(w('hypothesis'),local(lang,h.title),315);
-  y=row(w('initial')+'  →  '+w('final'),w(p.initial??summary.confidence)+'  →  '+w(summary.confidence),y);
+  y=row(w('initial')+'  →  '+w('final'),p.initial?w(p.initial):'—'+'  →  '+w(summary.confidence),y);
   const considered=f.evidence.filter(e=>summary.considered.includes(e.id)).map(e=>title(e.id)).join('  ·  ')||'—';
   const excluded=summary.excluded?.length?` · ${local(lang,editorial.excluded)} — ${summary.excluded.map(title).join(' · ')}`:'';
   y=row(w('coverage'),considered+excluded,y);

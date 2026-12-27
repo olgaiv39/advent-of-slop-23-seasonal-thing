@@ -3,21 +3,24 @@ import { cases, groundTruth } from './cases';
 import type { Evidence,File,Text } from './cases';
 import { labels, local, langs } from './i18n';
 import type { Lang,Word } from './i18n';
-import { asMinutes, stamp, freshProgress, freshArchive, loadArchive, saveArchive, eraseArchive, evaluate, chronology, openRecord, linkRecords, selectTheory, chooseConfidence, evidenceTime, sortOrder, moveOrder, undoOrder, resetOrder, reviewStage, finishPass, event as appendEvent } from './engine';
-import type { Confidence,Progress,Stance,Link } from './engine';
+import { asMinutes, stamp, freshProgress, freshArchive, evaluate, chronology, openRecord, linkRecords, selectTheory, chooseConfidence, evidenceTime, sortOrder, moveOrder, undoOrder, resetOrder, reviewStage, hasSubmittedReport, finishPass, event as appendEvent } from './engine';
+import type { Progress,Link } from './engine';
 import { environment,environmentMetadata,weatherSource,caseWeather,era5Source,stationSource,stationSchema,imgwTerms,imgwCredit,hourlyMetadata } from './environment';
-import { initialMap,mapSvg,mapSource } from './map';
+import { initialMap,mapSvg,mapSource,mapRange } from './map';
 import { downloadReport } from './report';
 import { Atmosphere,Snow } from './ambient';
 import { editorial, answers, reopening, supportSources } from './editorial';
 import { observe } from './observation';
 import { investigator } from './investigator';
 import type { Answer } from './engine';
+import { currentKey,legacyKey,openArchive } from './archive-storage';
+import { archiveCopy } from './archive-copy';
+import { hypothesisId,isConfidence } from './archive-events';
 
 const app=document.querySelector<HTMLElement>('#app')!;
 const dialog=document.querySelector<HTMLDialogElement>('#dialog')!;
 const audio=new Atmosphere(),snow=new Snow();
-let archive=loadArchive();
+let storage=openArchive(),archive=storage.loaded.archive;
 let active:File|undefined;
 const selected:Record<string,string>={};
 let examinedView='';
@@ -37,20 +40,20 @@ document.documentElement.style.setProperty('--river-art',`url("${riverArt}")`);
 const route=(id:string,screen:Screen='evidence')=>`#case/${id}/${screen}`;
 const go=(hash:string)=>{if(location.hash===hash)render();else location.hash=hash;};
 const current=(f:File)=>archive.progress[f.id]!;
-const persist=()=>saveArchive(archive);
+const persist=()=>{storage.save(archive);renderStorageNotice();};
 const button=(caption:string,action:string,value='',css='')=>`<button type="button" class="${css}" data-act="${action}"${value?` data-id="${value}"`:''}>${esc(caption)}</button>`;
 const tab=(id:Screen,f:File,screen:Screen)=>`<a href="${route(f.id,id)}" ${id===screen?'aria-current="page"':''}>${w(id)}</a>`;
 const tag=(key:Word,kind='')=>`<span class="tag ${kind}">${w(key)}</span>`;
 const nn=(n:number)=>String(n).padStart(2,'0');
 const date=(value:string)=>new Intl.DateTimeFormat(archive.lang==='en'?'en-GB':archive.lang,{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));
-const stage=(f:File)=>{const p=current(f);return p.report?'finished':p.skipped?'skipped':p.hypothesis||Object.keys(p.opened).length?'working':'pending';};
+const stage=(f:File)=>{const p=current(f);return hasSubmittedReport(p)?'finished':p.skipped?'skipped':p.hypothesis||Object.keys(p.opened).length?'working':'pending';};
 const badge='<span aria-hidden="true" class="mark"><i></i><i></i><i></i></span>';
 const siteMark=()=>`<a class="wordmark" href="#home">${badge}<span>${w('title')}</span></a>`;
 const header=(home=false,quiet=false)=>`<header class="topbar ${home?'topbar-home':''}">${siteMark()}<nav aria-label="${w('index')}" class="top-actions">
  <a href="#archive">${w('index')}</a><a href="#methods">${w('methods')}</a>
  ${quiet?'':`<button type="button" data-act="sound" class="sound-toggle" aria-pressed="${audio.active}"><span class="sound-dot"></span>${w(audio.active?'mute':'sound')}</button>`}
  <nav class="language" aria-label="${w('language')}">${langs.map(v=>`<button type="button" data-act="lang" data-id="${v}" lang="${v}" aria-pressed="${archive.lang===v}">${v.toUpperCase()}</button>`).join('')}</nav>
- </nav></header>`;
+ </nav></header><aside id="archive-storage" class="archive-storage"><p role="status" aria-atomic="true"></p><div data-storage-actions></div></aside>`;
 const footer=()=>`<footer class="footer"><span>${w('fiction')}</span><a href="#methods">${w('privacy')}</a><a href="#home">${w('exit')} ↗</a></footer>`;
 
 function home(){
@@ -128,7 +131,7 @@ function evidence(f:File,p:Progress){
 }
 function times(f:File,p:Progress){
  return `<div class="time-layout"><section class="panel timeline-panel"><div class="section-top"><div><p class="eyebrow">${w('model')}</p><h2>${w('timeline')}</h2></div><span class="mono">CET · UTC+01:00</span></div>
- <p class="panel-note">${w('timelineIntro')}</p><div class="toolbar">${button(w('sort'),'sort',f.id,'quiet')}${button(w('undo'),'undo',f.id,'quiet')}${button(w('reset'),'reset-order',f.id,'quiet')}</div>
+ <p class="panel-note">${w('timelineIntro')}</p>${p.orderNeedsReview?`<p class="panel-note">${l(archiveCopy.orderReview)}</p>`:''}<div class="toolbar">${button(w('sort'),'sort',f.id,'quiet')}${button(w('undo'),'undo',f.id,'quiet')}${button(w('reset'),'reset-order',f.id,'quiet')}</div>
  <ol class="timeline-list">${chronology(f,p).map((e,i)=>{
   const at=evidenceTime(e,p.offsets);
   return `<li draggable="true" data-timeline-id="${e.id}" class="${e.status}"><span class="time-chip">${at===null?'—':stamp(at)}</span>
@@ -167,9 +170,10 @@ function hypothesis(f:File,p:Progress){
  <select data-change="stance" data-id="${e.id}" aria-label="${esc(l(e.title))}"><option value="">${w('neutral')}</option><option value="support" ${p.positions[selected.id]?.[e.id]==='support'?'selected':''}>${w('supported')}</option><option value="challenge" ${p.positions[selected.id]?.[e.id]==='challenge'?'selected':''}>${w('challenge')}</option></select></li>`).join('')}</ul>`:`<p class="empty">${w('noAssessment')}</p>`}</section></div>`;
 }
 function mapView(f?:File,p?:Progress){
+ const range=f?mapRange(f):null;
  return `<div class="map-page"><section class="panel map-panel"><div class="section-top"><div><p class="eyebrow">${w('model')}</p><h2>${w('map')}</h2></div><div class="toolbar map-buttons">${button('−','map-out','','quiet')}${button('+','map-in','','quiet')}${button(w('resetView'),'map-reset','','quiet')}</div></div>
  <div id="map-canvas">${mapSvg(archive.lang,map,f,p)}</div>
- <div class="map-controls">${f?`<label><input type="checkbox" data-change="uncertain" ${map.uncertain?'checked':''}>${w('uncertain')}</label><label><input type="checkbox" data-change="travel" ${map.travel?'checked':''}>${w('travel')}</label><label>${w('through')} <output>${map.through===1440?w('allTimes'):stamp(map.through)}</output><input data-input="map-through" type="range" min="0" max="1440" step="1" value="${map.through}"></label>`:''}</div>
+ <div class="map-controls">${f?`<label><input type="checkbox" data-change="uncertain" ${map.uncertain?'checked':''}>${w('uncertain')}</label><label><input type="checkbox" data-change="travel" ${map.travel?'checked':''}>${w('travel')}</label><label>${w('through')} <output>${map.through===null?w('allTimes'):stamp(map.through)}</output><input data-input="map-through" type="range" min="${range!.min}" max="${range!.all}" step="1" value="${map.through??range!.all}"></label>`:''}</div>
  <p class="panel-note">${w('mapIntro')}</p><p class="source-credit">${l(mapSource)}</p></section></div>`;
 }
 function report(f:File,p:Progress){
@@ -185,8 +189,9 @@ function report(f:File,p:Progress){
    ...(f.id==='photo'&&!r.context?[w('contextGap')]:[]),
    ...(!f.relations.some(x=>x.type==='contradicts'&&r.links.includes(x.id))&&r.contradictions.length===0?[w('contradictionGap')]:[]),
  ];
- return `<article class="document assessment">${tag('inference')}<h2>${w(r.judgment)}</h2><p class="lead">${w(r.judgment==='grounded'?'reportGrounded':r.judgment==='partial'?'reportPartial':'reportUnsupported')}</p>
- <dl class="facts"><dt>${w('hypothesis')}</dt><dd>${l(h.title)}</dd><dt>${w('initial')}</dt><dd>${w(p.initial??r.confidence)}</dd><dt>${w('final')}</dt><dd>${w(r.confidence)}</dd>
+ const snapshot=p.reportVerified===false?'unverified':r.excluded===undefined?'legacyReport':'snapshot';
+ return `<article class="document assessment">${tag('inference')}<p class="panel-note">${l(archiveCopy[snapshot])}</p><h2>${w(r.judgment)}</h2><p class="lead">${w(r.judgment==='grounded'?'reportGrounded':r.judgment==='partial'?'reportPartial':'reportUnsupported')}</p>
+ <dl class="facts"><dt>${w('hypothesis')}</dt><dd>${l(h.title)}</dd><dt>${w('initial')}</dt><dd>${p.initial?w(p.initial):'—'}</dd><dt>${w('final')}</dt><dd>${w(r.confidence)}</dd>
  <dt>${w('coverage')}</dt><dd>${r.coverage}/${f.evidence.length} · ${f.evidence.filter(e=>r.considered.includes(e.id)).map(e=>l(e.title)).join(' · ')}</dd><dt>${w('dependencies')}</dt><dd>${r.important}/${h.requires.length}</dd>
  <dt>${w('unsupportedNotes')}</dt><dd>${r.unsupported}</dd></dl>
  ${r.excluded?.length?`<h3>${edit('excluded')}</h3><p>${f.evidence.filter(e=>r.excluded?.includes(e.id)).map(e=>l(e.title)).join(' · ')}</p>`:''}
@@ -229,7 +234,53 @@ function showModal(title:string,html:string,onYes?:()=>void){
  dialog.innerHTML=`<div class="dialog-top"><h2 id="modal-title">${title}</h2><button class="quiet" type="button" data-act="close" aria-label="${w('close')}">×</button></div>${html}`;
  if(!dialog.open)dialog.showModal();
 }
-function ask(key:Word,callback:()=>void){showModal(w('confirm'),`<p>${w(key)}</p><div class="toolbar">${button(w('back'),'close','','quiet')}${button(w('confirm'),'yes','','primary')}</div>`,callback);}
+function confirmAction(message:string,callback:()=>void){showModal(w('confirm'),`<p>${message}</p><div class="toolbar">${button(w('back'),'close','','quiet')}${button(w('confirm'),'yes','','primary')}</div>`,callback);}
+function ask(key:Word,callback:()=>void){confirmAction(w(key),callback);}
+function resetWorkingCopy(next:typeof archive){
+ archive=next;
+ for(const id of Object.keys(selected))delete selected[id];
+ examinedView='';map=initialMap();
+}
+function renderStorageNotice(){
+ const element=app.querySelector<HTMLElement>('#archive-storage');
+ if(!element)return;
+ const status=storage.status;
+ element.dataset.status=status;
+ const live=element.querySelector('p')!, controls=element.querySelector('[data-storage-actions]')!;
+ if(status==='idle'||status==='saved'){live.textContent='';controls.innerHTML='';return;}
+ const kind=storage.loaded.kind;
+ const message=status==='recovery'?(kind==='repaired'||kind==='partial'||kind==='invalid'||kind==='unsupported'?kind:'repaired'):status;
+ const actions=status==='recovery'?
+   [button(l(archiveCopy.replace),'storage-replace','','quiet'),...(storage.loaded.fallback?[button(l(archiveCopy.legacy),'storage-legacy','','quiet')]:[])]:
+   status==='external'?[button(l(archiveCopy.reload),'storage-reload','','quiet')]:
+   status==='deletionIncomplete'?[button(l(archiveCopy.retryDelete),'delete','','quiet')]:
+   status==='unavailable'||status==='unsaved'||status==='legacyRetained'?[button(l(archiveCopy.retry),'storage-retry','','quiet')]:[];
+ const messageText=l(archiveCopy[message]),html=actions.join(' ');
+ if(live.textContent!==messageText)live.textContent=messageText;
+ if(controls.innerHTML!==html)controls.innerHTML=html;
+}
+function reloadArchive(){
+ const next=openArchive();
+ if(next.loaded.kind==='unavailable')return;
+ const keepDraft=storage.loaded.kind==='unavailable'&&next.loaded.kind==='missing';
+ storage=next;
+ if(keepDraft)persist();
+ else resetWorkingCopy(storage.loaded.archive);
+ render();
+}
+function storageAction(act:string){
+ if(act==='storage-retry'&&storage.loaded.kind!=='unavailable'){persist();return;}
+ if(act==='storage-retry'||act==='storage-reload'){confirmAction(l(archiveCopy.reloadQ),reloadArchive);return;}
+ const owner=storage,consent=owner.consent;
+ const legacy=act==='storage-legacy', candidate=legacy?owner.loaded.fallback:archive;
+ if(!candidate)return;
+ confirmAction(l(archiveCopy[legacy?'legacyQ':'replaceQ']),()=>{
+  if(owner!==storage)return;
+  const outcome=owner.save(candidate,consent);
+  if(legacy&&(outcome==='saved'||outcome==='legacyRetained'))resetWorkingCopy(candidate);
+  render();
+ });
+}
 function notice(target:string){gated=true;showModal(w('notice'),`<p>${w('noticeBody')}</p><div class="toolbar">${button(w('back'),'close','','quiet')}${button(w('continue'),'yes','','primary')}</div>`,()=>{
  gated=false;archive.notice=true;persist();go(target);
 });}
@@ -248,7 +299,7 @@ function render(){
  if(!examinedView.startsWith(`${hash}/`))examinedView='';
  const review=reviewStage(archive), quiet=hash==='beyond';
  audio.setScene(quiet?'quiet':review==='hidden'?'archive':'late');
- if(hash!=='home'&&!archive.notice&&hash!=='methods'&&!quiet){active=undefined;app.innerHTML=home();snow.attach(document.querySelector('#snow'));if(!dialog.open)notice('#'+hash);return;}
+ if(hash!=='home'&&!archive.notice&&hash!=='methods'&&!quiet){active=undefined;app.innerHTML=home();snow.attach(document.querySelector('#snow'));renderStorageNotice();if(!dialog.open)notice('#'+hash);return;}
  const[,id,view]=hash.split('/');
  active=hash.startsWith('case/')?cases.find(f=>f.id===id):undefined;
  if(active){
@@ -261,6 +312,7 @@ function render(){
     hash.split('/')[0]==='review'?(review==='hidden'?archiveIndex():`${header()}${investigator(archive,id)}${footer()}`):
     hash==='ending'?(review==='complete'&&archive.answer?ending():archiveIndex()):hash==='map'?`${header()}<section class="page">${mapView()}</section>${footer()}`:home();
  }
+ renderStorageNotice();
  app.querySelector('[data-act="map-in"]')?.setAttribute('aria-label',w('zoomIn'));
  app.querySelector('[data-act="map-out"]')?.setAttribute('aria-label',w('zoomOut'));
  snow.attach(document.querySelector('#snow'));
@@ -270,7 +322,7 @@ function zoomMap(factor:number){map.zoom=Math.max(.85,Math.min(3.2,map.zoom*fact
 function renderMapOnly(){
  const target=document.querySelector('#map-canvas');if(!target)return;
  target.innerHTML=mapSvg(archive.lang,map,active,active?current(active):undefined);
- const out=document.querySelector('.map-controls output');if(out)out.textContent=map.through===1440?w('allTimes'):stamp(map.through);
+ const out=document.querySelector('.map-controls output');if(out)out.textContent=map.through===null?w('allTimes'):stamp(map.through);
 }
 function bindMap(){
  const area=document.querySelector<HTMLElement>('#map-canvas');if(!area)return;
@@ -317,8 +369,18 @@ document.addEventListener('click',event=>{
  if(act==='yes'){const answer=decision;dialog.close();decision=null;answer?.();return;}
  if(act==='sound'){void audio.toggle().then(()=>{render();focusAction(act,id);}).catch(()=>{});return;}
  if(act==='lang'&&langs.includes(id as Lang)){archive.lang=id as Lang;persist();render();if(dialog.open){dialog.close();if(!archive.notice&&location.hash&&!['#home','#methods','#beyond'].includes(location.hash))notice(location.hash);}focusAction(act,id);return;}
- if(act==='delete'){ask('deleteQ',()=>{eraseArchive();const lang=archive.lang;archive={...freshArchive(),lang};for(const k of Object.keys(selected))delete selected[k];go('#home');});return;}
- if(act==='answer'&&id in answers&&reviewStage(archive)==='complete'){archive.answer=id as Answer;persist();render();focusAction(act,id);return;}
+ if(act.startsWith('storage-')){storageAction(act);return;}
+ if(act==='delete'){
+  const owner=storage,consent=owner.consent;
+  ask('deleteQ',()=>{
+   if(owner!==storage)return;
+   if(owner.erase(consent)==='deleted'){
+    resetWorkingCopy({...freshArchive(),lang:archive.lang});go('#home');
+   }else renderStorageNotice();
+  });
+  return;
+ }
+ if(act==='answer'&&Object.hasOwn(answers,id)&&reviewStage(archive)==='complete'){archive.answer=id as Answer;persist();render();focusAction(act,id);return;}
  if(act==='map-in'||act==='map-out'){zoomMap(act==='map-in'?1.25:.8);return;}
  if(act==='map-reset'){map=initialMap();render();focusAction(act,id);return;}
  if(!f||!p)return;
@@ -326,7 +388,9 @@ document.addEventListener('click',event=>{
  if(act==='zoom'&&entry?.image){showModal(w('zoom'),`<label class="zoom-slider">${w('zoom')} <input data-input="photo-zoom" type="range" min="1" max="3" step=".1" value="1"></label><div class="zoom-window" tabindex="0"><img id="zoom-img" src="${asset(entry.image)}" alt="${esc(l(entry.title))}"></div>`);return;}
  if(act==='compare'&&entry){compare(f,entry);return;}
  if(act==='skip'){ask('skipQ',()=>{p.skipped=true;appendEvent(archive,['skip',f.id]);persist();go('#archive');});return;}
- if(act==='restart'){ask('restartQ',()=>{archive.progress[f.id]=freshProgress(f);archive.events=archive.events.filter(e=>e[1]!==f.id);archive.answer=null;delete selected[f.id];persist();go(route(f.id));});return;}
+ if(act==='restart'){ask('restartQ',()=>{archive.progress[f.id]=freshProgress(f);archive.events=archive.events.filter(e=>e[1]!==f.id);
+  archive.observationGaps=archive.observationGaps?.filter(id=>id!==f.id);if(!archive.observationGaps?.length)delete archive.observationGaps;
+  archive.answer=null;delete selected[f.id];persist();go(route(f.id));});return;}
  if(act==='record'&&entry){
   const targetRoute=route(f.id),onEvidence=location.hash===targetRoute,view=`${targetRoute.slice(1)}/${id}`;
   if(examinedView!==view)readRecord(f,id);
@@ -336,8 +400,8 @@ document.addEventListener('click',event=>{
  }
  if(act==='pin'&&entry){if(p.pins.includes(id)){p.pins=p.pins.filter(x=>x!==id);p.links=p.links.filter(x=>x.a!==id&&x.b!==id);}else p.pins.push(id);}
  else if(act==='remove-link')p.links.splice(Number(id),1);
- else if(act==='hypothesis'&&p.hypothesis!==id){appendEvent(archive,['theory',f.id,p.hypothesis,id]);selectTheory(p,id);}
- else if(act==='confidence')chooseConfidence(archive,f,id as Confidence);
+ else if(act==='hypothesis'&&hypothesisId(f,id)&&p.hypothesis!==id){appendEvent(archive,['theory',f.id,p.hypothesis,id]);selectTheory(p,id);}
+ else if(act==='confidence'&&isConfidence(id))chooseConfidence(archive,f,id);
  else if(act==='exclude'&&entry&&p.opened[id]){
   const excluded=!p.excluded.includes(id);
   p.excluded=excluded?[...p.excluded,id]:p.excluded.filter(x=>x!==id);
@@ -349,8 +413,8 @@ document.addEventListener('click',event=>{
  else if(act==='reset-order')resetOrder(f,p);
  else if(act==='order-up'||act==='order-down')moveOrder(p,id,p.order.indexOf(id)+(act==='order-up'?-1:1));
  else if(act==='clear-offset')p.offsets={};
- else if(act==='offset-up'||act==='offset-down')p.offsets[id]=Math.max(-180,Math.min(180,(p.offsets[id]??0)+(act==='offset-up'?5:-5)));
- else if(act==='submit'){const outcome=evaluate(f,p);if(!outcome)return;finishPass(archive,f,p,outcome);p.report=outcome;p.skipped=false;persist();go(route(f.id,'report'));return;}
+ else if((act==='offset-up'||act==='offset-down')&&f.clocks?.some(clock=>clock.id===id))p.offsets[id]=Math.max(-180,Math.min(180,(p.offsets[id]??0)+(act==='offset-up'?5:-5)));
+ else if(act==='submit'){const outcome=evaluate(f,p);if(!outcome)return;finishPass(archive,f,p,outcome);p.report=outcome;delete p.reportVerified;p.skipped=false;persist();go(route(f.id,'report'));return;}
  else if(act==='download'){downloadReport(f,p,archive.lang);return;}
  else return;
  persist();render();focusAction(act,id);
@@ -359,7 +423,7 @@ document.addEventListener('input',event=>{
  const e=event.target as HTMLInputElement|HTMLTextAreaElement;
  if(e.dataset.input==='notes'&&active){current(active).note=e.value;persist();}
  else if(e.dataset.input==='volume')audio.setVolume(Number(e.value));
- else if(e.dataset.input==='map-through'){map.through=Number(e.value);renderMapOnly();}
+ else if(e.dataset.input==='map-through'){map.through=e.value===(e as HTMLInputElement).max?null:Number(e.value);renderMapOnly();}
  else if(e.dataset.input==='photo-zoom'){const img=document.querySelector<HTMLImageElement>('#zoom-img');if(img)img.style.width=`${Number(e.value)*100}%`;}
 });
 document.addEventListener('change',event=>{
@@ -368,10 +432,10 @@ document.addEventListener('change',event=>{
  if(act==='uncertain'||act==='travel'){map[act]=(e as HTMLInputElement).checked;renderMapOnly();return;}
  if(!active)return;
  const p=current(active);
- if(act==='stance'){
+ if(act==='stance'&&hypothesisId(active,p.hypothesis)&&active.evidence.some(record=>record.id===id)&&p.opened[id]&&!p.excluded.includes(id)){
   const group=p.positions[p.hypothesis]??={};
-  if(e.value)group[id]=e.value as Stance;else delete group[id];
- } else if(act==='offset'){p.offsets[id]=Math.round(Math.max(-180,Math.min(180,Number(e.value)||0)));}
+  if(e.value==='support'||e.value==='challenge')group[id]=e.value;else if(e.value==='')delete group[id];
+ } else if(act==='offset'&&active.clocks?.some(clock=>clock.id===id)){p.offsets[id]=Math.round(Math.max(-180,Math.min(180,Number(e.value)||0)));}
  else if(act==='compare'){const entry=active.evidence.find(record=>record.id===id);if(entry)compare(active,entry,e.value);return;}
  else return;
  persist();render();focusAction(act,id);
@@ -394,5 +458,10 @@ document.addEventListener('keydown',e=>{
  if((e.key==='Enter'||e.key===' ')&&node.matches('g[data-act]')){e.preventDefault();node.dispatchEvent(new MouseEvent('click',{bubbles:true}));}
 });
 dialog.addEventListener('close',()=>{if(gated&&!archive.notice&&!dialog.open){gated=false;go('#home');}if(closeFocus?.isConnected)closeFocus.focus({preventScroll:true});});
+window.addEventListener('storage',event=>{
+ if(event.key!==null&&event.key!==currentKey&&event.key!==legacyKey)return;
+ try{if(event.storageArea&&event.storageArea!==window.localStorage)return;}catch{/* The tracked archive is already unavailable. */}
+ storage.observeChange(event.key);renderStorageNotice();
+});
 window.addEventListener('hashchange',()=>{if(dialog.open)dialog.close();map=initialMap();render();window.scrollTo(0,0);});
 render();

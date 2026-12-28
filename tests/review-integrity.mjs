@@ -8,6 +8,8 @@ export async function registerReviewTests(vite){
  const {observe}=await vite.ssrLoadModule('/src/observation.ts');
  const {investigator}=await vite.ssrLoadModule('/src/investigator.ts');
  const {reportCanvas}=await vite.ssrLoadModule('/src/report.ts');
+ const {editorial}=await vite.ssrLoadModule('/src/editorial.ts');
+ const {local}=await vite.ssrLoadModule('/src/i18n.ts');
  const coat=cases.find(f=>f.id==='coat'), other=cases.find(f=>f.id==='photo');
  const a0=()=>{const a=e.freshArchive();a.notice=true;return a;};
  const restore=a=>decodeArchive(JSON.stringify(a)).archive;
@@ -21,6 +23,71 @@ export async function registerReviewTests(vite){
    a.progress[other.id].skipped=true;e.event(a,['skip',other.id]);
   }
  }
+ function skip(a,f){
+  a.progress[f.id].skipped=true;
+  e.event(a,['skip',f.id]);
+  return a.events.length;
+ }
+ function skipCitation(a,f){
+  const html=investigator(a,'gaps');
+  const label=`<li><p>${local(a.lang,editorial.skip)} · ${local(a.lang,f.title)}</p>`;
+  const start=html.indexOf(label);
+  if(start<0)return null;
+  return Number(html.slice(start+label.length).match(/^<details[\s\S]*?#(\d+)<\/span>/)?.[1]);
+ }
+ test('repeated skips cite the effective decision after assessments, reloads and language changes',()=>{
+  let a=a0();
+  skipOtherCases(a,coat);
+  const photoSkip=a.events.findIndex(event=>event[0]==='skip'&&event[1]===other.id)+1;
+  function verify(coatSkip){
+   const log=structuredClone(a.events);
+   const report=structuredClone(a.progress.coat.report);
+   for(const lang of ['en','pl','ru']){
+    a.lang=lang;
+    a=restore(a);
+    assert.deepEqual(a.events,log);
+    assert.deepEqual(a.progress.coat.report,report);
+    assert.equal(e.reviewStage(a),'complete');
+    assert.equal(skipCitation(a,coat),coatSkip);
+    assert.equal(skipCitation(a,other),photoSkip);
+   }
+  }
+  verify(skip(a,coat));
+  for(let n=0;n<3;n++){
+   submit(a,coat,coat.hypotheses[n%coat.hypotheses.length].id);a.progress.coat.skipped=false;verify(null);
+   const effectiveSkip=skip(a,coat);
+   const record=other.evidence[0].id;
+   e.openRecord(a.progress.photo,record);e.event(a,['read',other.id,record]);
+   verify(effectiveSkip);
+   assert.equal(observe(a).reads.get(record).length,n+1);
+  }
+  verify(skip(a,coat));
+  e.chooseConfidence(a,coat,'strong');
+  const latestSkip=a.events.findLastIndex(event=>event[0]==='skip'&&event[1]===coat.id)+1;
+  verify(latestSkip);
+ });
+ test('an assessment blocks a superseded skip citation while leaving the historical report eligible',()=>{
+  const a=a0();
+  skipOtherCases(a,coat);skip(a,coat);
+  submit(a,coat);
+  assert.equal(e.reviewStage(a),'complete');
+  assert.equal(skipCitation(a,coat),null);
+  a.progress.coat.skipped=false;
+  assert.equal(skipCitation(restore(a),coat),null);
+ });
+ test('incomplete histories withhold unsupported skip claims and keep unrelated action citations',()=>{
+  const a=a0();skipOtherCases(a,coat);skip(a,coat);
+  e.event(a,['skip',coat.id,'unexpected extra field']);
+  const recovered=restore(a);
+  assert.deepEqual(recovered.observationGaps,[coat.id]);
+  assert.equal(skipCitation(recovered,coat),null);
+  assert.equal(skipCitation(recovered,other),1);
+  assert.equal(recovered.events.length,cases.length);
+  assert.deepEqual(restore(recovered).events,recovered.events);
+  e.event(a,['assess',coat.id,null,[]]);
+  assert.equal(restore(a).progress.coat.skipped,false);
+  assert.equal(e.reviewStage(restore(a)),'hidden');
+ });
  test('a malformed latest submission cannot borrow eligibility from an older assessment',()=>{
   const a=a0(),p=submit(a,coat);skipOtherCases(a,coat);
   assert.equal(e.reviewStage(restore(a)),'complete');

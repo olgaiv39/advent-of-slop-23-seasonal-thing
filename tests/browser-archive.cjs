@@ -90,6 +90,26 @@ module.exports=async function archiveJourney(browser,url,watch){
   await p.evaluate(()=>{location.hash='#beyond';});await p.locator('.documentary .support-resources').waitFor();
  }finally{await c.close();}
 
+ const repeated=structuredClone(modern);
+ repeated.events.unshift(['skip','coat']);
+ for(const id of ['photo','identity','hour','december']){
+  repeated.progress[id].skipped=true;
+  repeated.events.push(['skip',id]);
+ }
+ repeated.progress.coat.skipped=true;
+ repeated.events.push(['skip','coat']);
+ c=await context({seed:{[current]:JSON.stringify(repeated)}});
+ try{
+  const p=await page(c,'#review/gaps');
+  const coat=p.locator('.trace-rows > li').filter({hasText:'The Unclaimed Coat'});
+  const citation=coat.locator('.trace-references .mono');
+  await coat.locator('summary').click();
+  assert.equal(await citation.textContent(),`#${repeated.events.length}`);
+  await p.reload();
+  assert.equal(await citation.textContent(),`#${repeated.events.length}`);
+  assert.deepEqual(JSON.parse(await read(p)).events,repeated.events);
+ }finally{await c.close();}
+
  modern.events.push(['assess','coat',null,[]]);
  c=await context({seed:{[current]:JSON.stringify(modern)}});
  try{
@@ -108,6 +128,27 @@ module.exports=async function archiveJourney(browser,url,watch){
   await p.evaluate(()=>{location.hash='#case/coat/board';});
   assert.equal(await note(p).inputValue(),'Synthetic saved note');
   assert.equal(await read(p),original);
+ }finally{await c.close();}
+
+ const futureLegacy=JSON.stringify({version:500,note:'Synthetic future archive'});
+ c=await context({seed:{[current]:original,[legacy]:futureLegacy}});
+ try{
+  const p=await page(c);
+  const notices=[];
+  for(const lang of ['en','pl','ru']){
+   await act(p,'lang',lang).click();
+   await note(p).fill(`Synthetic protected-copy edit ${lang}`);
+   await status(p,'legacyProtected');
+   assert.equal(await act(p,'storage-retry').count(),0);
+   notices.push(await p.locator('#archive-storage [role="status"]').textContent());
+   await p.reload();
+   await status(p,'legacyProtected');
+   assert.equal(await act(p,'storage-retry').count(),0);
+   assert.equal(await note(p).inputValue(),`Synthetic protected-copy edit ${lang}`);
+   assert.equal(await read(p,legacy),futureLegacy);
+  }
+  assert.equal(new Set(notices).size,3);
+  assert(notices.every(text=>text.trim().length>0));
  }finally{await c.close();}
 
  c=await context({seed:{[current]:original,[legacy]:legacyData},fail:{setItem:true}});

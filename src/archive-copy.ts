@@ -10,6 +10,7 @@ export const archiveCopy={
   unsaved:t('The archive could not be saved. Changes are in this tab only.','Nie udało się zapisać archiwum. Zmiany pozostają tylko w tej karcie.','Архив не удалось сохранить. Изменения остались только в этой вкладке.'),
   tooLarge:t('The archive exceeds the processing limit. The previous save was kept.','Archiwum przekracza limit przetwarzania. Zachowano poprzedni zapis.','Архив превышает предел обработки. Предыдущая сохранённая копия осталась.'),
   legacyRetained:t('The current archive is saved. An older copy may remain in storage.','Bieżące archiwum zapisano. W pamięci może pozostawać starsza kopia.','Текущий архив сохранён. В хранилище могла остаться старая копия.'),
+  legacyProtected:t('The current archive is saved. The other copy was preserved.','Bieżące archiwum zapisano. Drugą kopię zachowano.','Текущий архив сохранён. Другая копия осталась в хранилище.'),
   deletionIncomplete:t('Deletion is incomplete. Some archive data may still be saved.','Usuwanie jest niepełne. Część danych archiwum może nadal być zapisana.','Удаление не завершилось. Часть данных архива могла сохраниться.'),
   deleted:t('Both saved archive copies were deleted.','Usunięto obie zapisane kopie archiwum.','Обе сохранённые копии архива удалены.'),
   retry:t('Retry storage','Sprawdź zapis ponownie','Повторить обращение к хранилищу'),

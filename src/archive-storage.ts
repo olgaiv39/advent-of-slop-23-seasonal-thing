@@ -9,7 +9,7 @@ type ArchiveStore=Reader&Pick<Storage,'setItem'|'removeItem'>;
 type Raw={current:string|null;legacy:string|null};
 type LoadKind=DecodedArchive['kind']|'missing'|'unavailable';
 type Loaded={kind:LoadKind;archive:Archive;fallback?:Archive;issues:number};
-export type StorageStatus='idle'|'saved'|'unavailable'|'external'|'recovery'|'unsaved'|'tooLarge'|'legacyRetained'|'deletionIncomplete'|'deleted';
+export type StorageStatus='idle'|'saved'|'unavailable'|'external'|'recovery'|'unsaved'|'tooLarge'|'legacyRetained'|'legacyProtected'|'deletionIncomplete'|'deleted';
 const read=(store:Reader):Raw=>({current:store.getItem(currentKey)??null,legacy:store.getItem(legacyKey)??null});
 const same=(a:Raw,b:Raw)=>a.current===b.current&&a.legacy===b.legacy;
 const decoded=(raw:string|null)=>raw===null?null:decodeArchive(raw);
@@ -35,6 +35,7 @@ export function openArchive(getStorage:()=>ArchiveStore=()=>globalThis.localStor
   // A good v2 can coexist with unreadable or newer legacy data. Preserve those bytes.
   let removableLegacy=expected?.legacy!=null&&decoded(expected.legacy)?.kind==='legacy';
   let status:StorageStatus=loaded.kind==='unavailable'?'unavailable':recovery?'recovery':'idle';
+  if(loaded.kind==='current'&&expected?.legacy!=null&&!removableLegacy)status='legacyProtected';
   const mark=(next:StorageStatus)=>status=next;
   function observeChange(key:string|null){
     if(key!==null&&key!==currentKey&&key!==legacyKey)return;
@@ -82,7 +83,7 @@ export function openArchive(getStorage:()=>ArchiveStore=()=>globalThis.localStor
         if(remaining.legacy!==null)return mark('legacyRetained');
       }catch{return mark('legacyRetained');}
     }
-    return mark(raw.legacy!==null&&expected.legacy!==null?'legacyRetained':'saved');
+    return mark(expected.legacy!==null?'legacyProtected':'saved');
   }
   function erase(consent:number):StorageStatus{
     const checked=check(consent);
@@ -123,7 +124,7 @@ export function saveArchive(data:Archive,storage?:ArchiveStore):boolean{
   if(!owners.has(data)&&session.loaded.kind!=='missing')return false;
   const result=session.save(data);
   owners.set(data,session);
-  return result==='saved'||result==='legacyRetained';
+  return result==='saved'||result==='legacyRetained'||result==='legacyProtected';
 }
 export function eraseArchive(storage?:ArchiveStore){
   const session=openArchive(()=>storage??globalThis.localStorage);

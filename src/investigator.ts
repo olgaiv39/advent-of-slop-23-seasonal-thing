@@ -45,7 +45,11 @@ export function investigator(a:Archive,record?:string){
     ...[...recovered].map(([id,refs])=>row(`${w('later')} · <strong>${title(id)}</strong>`,refs,w('submittedGap'))),
     ...cases.flatMap(f=>{
       const p=a.progress[f.id]!;
-      if(p.skipped){const record=entries.find(x=>x.event[0]==='skip'&&x.event[1]===f.id);if(record)return [row(`${w('skip')} · ${local(a.lang,f.title)}`,[record.number])];return [];}
+      if(p.skipped){
+        if(a.observationGaps?.includes(f.id))return [];
+        const decision=entries.findLast(({event})=>event[1]===f.id&&(event[0]==='skip'||event[0]==='assess'));
+        return decision?.event[0]==='skip'?[row(`${w('skip')} · ${local(a.lang,f.title)}`,[decision.number])]:[];
+      }
       const excluded=p.excluded.flatMap(id=>{
         const action=entries.findLast(x=>x.event[0]==='exclude'&&x.event[1]===f.id&&x.event[2]===id);
         return action?.event[0]==='exclude'&&action.event[3]?row(`${w('excluded')} · <strong>${title(id)}</strong>`,[action.number]):[];

@@ -26,7 +26,7 @@ export async function registerArchiveTests(vite){
    setItem(key,value){operations.push(['set',key]);if(failures.write)throw new Error('quota');values.set(key,value);if(failures.verifyWrite)failures.read.add(currentKey);},
    removeItem(key){operations.push(['remove',key]);if(failures.remove.has(key))throw Error('remove');values.delete(key);if(failures.verifyErase)failures.read.add(currentKey);},
   };
-  return {values,failures,operations,open:()=>openArchive(()=>store)};
+  return {values,failures,operations,store,open:()=>openArchive(()=>store)};
  }
  function ready(f,a=fixture()){
   const p=a.progress[f.id], h=f.hypotheses.find(h=>h.id===groundTruth[f.id]);
@@ -275,6 +275,57 @@ export async function registerArchiveTests(vite){
   const reload=data.open();assert.equal(reload.loaded.kind,'current');assert.equal(reload.loaded.archive.progress.coat.note,'Keep');
   data.failures.remove.clear();assert.equal(reload.save(reload.loaded.archive),'saved');
   assert(!data.values.has(legacyKey));assert.deepEqual(data.open().loaded.archive,reload.loaded.archive);
+ });
+ test('protected legacy copies are reported separately after saving, retrying and reloading',()=>{
+  for(const protectedCopy of ['{"version":500,"note":"Synthetic newer record"}','{','{"version":1,"lang":"en","progress":{"coat":null}}']){
+   const data=storage(saved(),protectedCopy), owner=data.open();
+   for(const lang of ['en','pl','ru']){
+    owner.loaded.archive.lang=lang;
+    owner.loaded.archive.progress.coat.note=`Synthetic saved edit ${lang}`;
+    assert.equal(owner.save(owner.loaded.archive),'legacyProtected');
+    assert.equal(owner.save(owner.loaded.archive),'legacyProtected');
+    assert.equal(data.values.get(legacyKey),protectedCopy);
+    const reloaded=data.open();
+    assert.equal(reloaded.status,'legacyProtected');
+    assert.equal(reloaded.loaded.archive.lang,lang);
+    assert.equal(reloaded.loaded.archive.progress.coat.note,`Synthetic saved edit ${lang}`);
+   }
+   assert(!data.operations.some(([op])=>op==='remove'));
+   const reopened=e.loadArchive(data.store);
+   assert(e.saveArchive(reopened,data.store));
+  }
+ });
+ test('successful protection does not mask read, write or external update failures',()=>{
+  const legacy='{"version":500}';
+  const data=storage(saved(),legacy),owner=data.open();
+  const draft=owner.loaded.archive;
+  draft.progress.coat.note='Synthetic new edit';
+  data.failures.read.add(currentKey);
+  assert.equal(owner.save(draft),'unavailable');
+  data.failures.read.clear();data.failures.write=true;
+  assert.equal(owner.save(draft),'unsaved');
+  assert.equal(data.values.get(currentKey),saved());
+  data.failures.write=false;
+  assert.equal(owner.save(draft),'legacyProtected');
+  assert.equal(data.values.get(currentKey),saved('Synthetic new edit'));
+  data.values.set(currentKey,saved('Synthetic external edit'));
+  assert.equal(owner.save(draft),'external');
+  data.values.delete(currentKey);
+  assert.equal(owner.save(draft),'external');
+  assert(!data.values.has(currentKey));
+  assert.equal(data.values.get(legacyKey),legacy);
+ });
+ test('authorized legacy cleanup remains retryable after a failed removal',()=>{
+  const legacy='{"version":500}';
+  const data=storage(saved(),legacy),owner=data.open();
+  const consent=owner.consent;
+  data.failures.remove.add(legacyKey);
+  assert.equal(owner.save(owner.loaded.archive,consent),'legacyRetained');
+  assert.equal(owner.save(owner.loaded.archive),'legacyRetained');
+  assert.equal(data.values.get(legacyKey),legacy);
+  data.failures.remove.clear();
+  assert.equal(owner.save(owner.loaded.archive),'saved');
+  assert(!data.values.has(legacyKey));
  });
  test('deletion attempts both keys, reports partial failure and refuses intervening saves',()=>{
   for(const failedKey of [currentKey,legacyKey]){
